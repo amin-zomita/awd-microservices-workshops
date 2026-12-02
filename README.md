@@ -1,9 +1,9 @@
-# Architecture Web Distribuée — Ateliers Eureka et Actuator
+# Architecture Web Distribuée — Ateliers Eureka, Actuator et API Gateway
 
-Plateforme de recrutement découpée en **6 microservices indépendants** :
-un registre de découverte **Eureka** et cinq services métier écrits en
-**Spring Boot**, **Node.js** et **Python**, tous enregistrés dans Eureka et
-supervisés (atelier Actuator).
+Plateforme de recrutement découpée en **7 microservices indépendants** :
+un registre de découverte **Eureka**, une **API Gateway** (point d'entrée unique)
+et cinq services métier écrits en **Spring Boot**, **Node.js** et **Python**.
+Tous s'enregistrent dans Eureka et sont supervisés (atelier Actuator).
 
 ## Membres de l'équipe
 
@@ -17,11 +17,16 @@ supervisés (atelier Actuator).
 | Service | Technologie | Port | Nom Eureka | Base de données |
 |---|---|---|---|---|
 | `eureka-server` | Spring Boot 3.5.6 + Spring Cloud Netflix Eureka Server | 8761 | — (serveur) | — |
+| `gateway-service` | Spring Boot 3.5.6 + Spring Cloud Gateway Server WebFlux | 8080 (*) | `GATEWAY` | — |
 | `candidat-service` | Spring Boot 3.5.6 + Actuator | 8081 | `CANDIDAT` | H2 en mémoire (`candidat_db`) |
 | `job-service` | Spring Boot 3.5.6 + Actuator | 8082 | `JOB` | MySQL `awd_job_db` |
 | `candidature-service` | Spring Boot 3.5.6 + Actuator | 8085 | `CANDIDATURE` | MySQL `awd_candidature_db` |
 | `meeting-service` | Node.js / Express 5 + eureka-js-client | 8083 | `MEETING` | — |
 | `notification-service` | Python 3.14 / FastAPI + py-eureka-client 0.13.3 | 8084 | `NOTIFICATION` | — |
+
+(*) Le port 8085 de l'énoncé est déjà pris par candidature-service. Sur le poste de
+test, le 8080 est occupé par le listener Oracle (`TNSLSNR.EXE`) : la Gateway y a
+été lancée avec `--server.port=8090`.
 
 ## Architecture
 
@@ -31,6 +36,13 @@ commun ni dépendance entre projets. Chacun se construit, se lance et se déploi
 séparément ; ils ne se connaissent que par leur **nom logique** dans Eureka.
 
 ```
+                          client HTTP
+                              |
+                   +----------v-----------+   lb://nom  -> instances lues dans Eureka
+                   |   GATEWAY :8080      |   Round Robin (Random pour candidat en option)
+                   +----------+-----------+
+                              | routes /api/candidates, /api/jobs, /api/applications...
+                              v  (vers les services ci-dessous)
                         +-------------------------------+
                         |        eureka-server          |
                         |   registre  :8761             |
@@ -55,7 +67,7 @@ séparément ; ils ne se connaissent que par leur **nom logique** dans Eureka.
 
 ## Démarrage
 
-Ordre : **MySQL → eureka-server → services Spring → meeting → notification**,
+Ordre : **MySQL → eureka-server → services Spring → meeting → notification → gateway**,
 chaque service dans son propre terminal PowerShell.
 
 Si PowerShell refuse d'exécuter les scripts (`npm`, `Activate.ps1`), une seule fois :
@@ -98,6 +110,13 @@ Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
    python main.py                                       # instance 1 : 8084
    $env:PORT=8094; python main.py                       # instance 2 : 8094 (autre terminal, venv activé)
    ```
+
+6. **gateway-service**
+   ```powershell
+   cd gateway-service; .\mvnw spring-boot:run                                    # port 8080, routes dynamiques
+   .\mvnw spring-boot:run "-Dspring-boot.run.arguments=--server.port=8090"        # si 8080 est occupé
+   ```
+   Profils et options : voir [`gateway-service/README.md`](gateway-service/README.md).
 
 Arrêt : `Ctrl+C` dans chaque terminal (meeting et notification se désinscrivent
 alors proprement d'Eureka).
@@ -250,6 +269,146 @@ filtre `tag=status:200` ne garde que les réponses 200 : on trouve 11 et non 10 
 la première consultation de `/actuator/metrics/http.server.requests` (elle-même
 répondue en 200) a été enregistrée entre-temps — une requête n'est comptée
 qu'une fois sa réponse envoyée, d'où son absence du premier relevé.
+
+---
+
+## Workshop 3 — API Gateway
+
+Projet indépendant `gateway-service` (détails dans son
+[README](gateway-service/README.md)). Écarts avec l'énoncé, imposés par les versions :
+`spring-cloud-starter-gateway-server-webflux` (l'ancien `spring-cloud-starter-gateway`
+est déprécié), préfixe `spring.cloud.gateway.server.webflux.routes[...]`,
+`@EnableDiscoveryClient` (`@EnableEurekaClient` n'existe plus) et port 8080.
+
+### Routes et modes de configuration
+
+Les chemins sont ceux des contrôleurs, sans réécriture :
+
+| Route | Chemins | Service |
+|---|---|---|
+| `candidat` | `/api/candidates/**`, `/api/addresses/**` | candidat |
+| `job` | `/api/jobs/**`, `/api/categories/**` | job |
+| `candidature` | `/api/applications/**` | candidature |
+| `meeting` | `/api/meetings/**` | meeting |
+| `notification` | `/api/notifications/**` | notification |
+
+| Profil | Fichier | Mode |
+|---|---|---|
+| *(aucun)* = `default` | `application-default.properties` | dynamique, méthode 2 (properties, `lb://`) |
+| `static` | `application-static.properties` | statique (`http://localhost:PORT`) |
+| `java-routes` | `GatewayRoutesConfig` (`@Bean RouteLocator`) | dynamique, méthode 1 (classe Java, `lb://`) |
+
+Les routes `lb://` par défaut sont dans `application-default.properties` : Spring
+n'active le profil `default` que si aucun autre profil n'est demandé. Avec `static`
+ou `java-routes`, elles ne sont donc pas chargées. Vérifié avec
+`/actuator/gateway/routes` : chaque profil charge exactement 5 routes
+(`w3-routes.json`, `w3-static-routes.json`, `w3-java-routes-routes.json`).
+
+### Partie 3 — 2.a : logs de routage
+
+```properties
+logging.level.org.springframework.cloud.gateway=DEBUG
+logging.level.reactor.netty.http.client=DEBUG
+logging.level.org.springframework.cloud.gateway.filter.ReactiveLoadBalancerClientFilter=TRACE
+logging.level.org.springframework.cloud.loadbalancer=DEBUG
+```
+
+Pour chaque requête, la console affiche la route retenue (`Route matched: candidat`),
+l'URL résolue par le load balancer (`LoadBalancerClientFilter url chosen:
+http://192.168.44.1:8091/...`) et la connexion Netty ouverte vers cette instance
+(`R:/192.168.44.1:8091`).
+
+### Partie 3 — 2.b : algorithme de load balancing observé
+
+Deux instances de candidat (8081 et 8091) sont inscrites dans Eureka. On fait
+**6 appels successifs** à `GET /api/candidates/instance` via la Gateway. Cet
+endpoint, ajouté à candidat-service, renvoie le port de l'instance qui répond.
+
+**Séquence mesurée : 8091 → 8081 → 8091 → 8081 → 8091 → 8081**
+(`docs/verification/w3-roundrobin-logs.txt`, lignes `url chosen`).
+
+Les instances sont choisies **à tour de rôle**, de façon strictement alternée :
+c'est l'algorithme **Round Robin**. C'est le comportement par défaut de Spring
+Cloud LoadBalancer, utilisé par la Gateway pour toute URI `lb://`. Son
+`RoundRobinLoadBalancer` incrémente un compteur partagé à chaque requête et
+prend l'instance `compteur % nombre d'instances`. La première instance de la
+séquence dépend donc des requêtes précédentes, mais l'alternance reste régulière.
+
+### Partie 3 — 3 : autres types de load balancing et Random pour candidat
+
+| Algorithme | Principe | Dans Spring Cloud LoadBalancer |
+|---|---|---|
+| **Round Robin** | Chaque instance à tour de rôle | ✔ `RoundRobinLoadBalancer` (défaut) |
+| **Random** | Instance tirée au hasard | ✔ `RandomLoadBalancer` |
+| **Weighted** (Round Robin pondéré) | Plus de requêtes vers les instances les plus puissantes | ✔ supplier `withWeighted()` (poids lu dans les métadonnées) |
+| **Least connections** / temps de réponse | Instance la moins chargée ou la plus rapide | ✘ (à coder via un `ReactorServiceInstanceLoadBalancer` personnalisé ; présent dans Nginx, HAProxy, Envoy) |
+| **IP hash** / sticky session | Un même client revient toujours sur la même instance | ≈ supplier `withRequestBasedStickySession()` (cookie `sc-lb-instance-id`) et `withSameInstancePreference()` |
+| **Zone preference** | Priorité aux instances de la même zone ou du même datacenter | ✔ supplier `withZonePreference()` |
+| **Health-check based** | Seules les instances saines sont proposées | ✔ supplier `withHealthChecks()` |
+
+Spring Cloud LoadBalancer fournit nativement **deux algorithmes** (RoundRobin et
+Random). Les autres stratégies sont des **filtres sur la liste d'instances**
+(`ServiceInstanceListSupplier`) : same-instance, zone, health-check, sticky
+session par requête et weighted. Ces filtres se combinent avec l'un des deux
+algorithmes.
+
+**Configuration Random appliquée uniquement à candidat** (`gateway-service/.../config`) :
+
+```java
+// Sans @Configuration : hors du contexte principal, donc pas appliquée à tous les services
+public class RandomLoadBalancerConfig {
+    @Bean
+    public ReactorLoadBalancer<ServiceInstance> randomLoadBalancer(Environment env, LoadBalancerClientFactory factory) {
+        String name = env.getProperty(LoadBalancerClientFactory.PROPERTY_NAME);
+        return new RandomLoadBalancer(factory.getLazyProvider(name, ServiceInstanceListSupplier.class), name);
+    }
+}
+
+@Configuration
+@ConditionalOnProperty(name = "app.lb.candidat-random", havingValue = "true")
+@LoadBalancerClient(name = "candidat", configuration = RandomLoadBalancerConfig.class)
+public class CandidatLoadBalancerConfig { }
+```
+
+On compare les deux algorithmes sans toucher au code : `app.lb.candidat-random=false`
+(défaut) donne le Round Robin, `--app.lb.candidat-random=true` donne le Random.
+
+Mesure avec la Gateway relancée en `--app.lb.candidat-random=true`, et deux
+instances de candidat (8081/8091) et de job (8082/8092) :
+
+| Service | Appels | Séquence mesurée | Algorithme |
+|---|---|---|---|
+| candidat | 10 × `/api/candidates/instance` | **8081 8091 8081 8081 8091 8081 8081 8081 8091 8091** | Random : pas d'alternance, répétitions (3 × 8081 d'affilée) |
+| job | 6 × `/api/jobs` | **8092 8082 8092 8082 8092 8082** | toujours Round Robin |
+
+Le Random ne s'applique donc **qu'à candidat**
+(`docs/verification/w3-random.txt`).
+
+### Statique ou dynamique ? (tableau de l'énoncé complété)
+
+| Approche | Utilise Eureka ? | Avantages | Inconvénients | Nos observations |
+|---|---|---|---|---|
+| **Dynamique** avec `lb://candidat` (profil par défaut ou `java-routes`) | ✅ Oui | Pas besoin de connaître l'URL exacte du microservice (utile en production avec plusieurs instances). Facilite le **load balancing**. | Dépendance à Eureka. Temps de découverte initial. | Alternance 8081/8091 sans rien configurer. Il faut **~30 s** après le démarrage de la Gateway (ou d'une nouvelle instance) avant que le registre local soit à jour. Avant, la route ne trouve pas l'instance. |
+| **Statique** avec `uri("http://localhost:8081")` (profil `static`) | ❌ Non | Simple à configurer et rapide. Fonctionne même sans Eureka. | Si l'IP ou le port du microservice change, la Gateway ne pourra plus le trouver. | 4 appels donnent **8081, 8081, 8081, 8081** : l'instance 8091, pourtant UP, n'est jamais utilisée. Pas de répartition de charge. |
+
+### Vérifications Workshop 3
+
+Tests effectués le 2 décembre 2026, Gateway lancée sur le port 8090 :
+
+| Vérification | Résultat | Fichier |
+|---|---|---|
+| `mvnw clean package` gateway-service | OK (1 test : contexte) | — |
+| `mvn clean test` candidat-service (endpoint `/instance` ajouté) | OK, 6/6 | — |
+| `/api/candidates`, `/api/addresses` via Gateway | 200 (4 candidats, 3 adresses) | `w3-candidates.json`, `w3-addresses.json` |
+| `/api/jobs`, `/api/categories` via Gateway | 200 (5 offres, 3 catégories) | `w3-jobs.json`, `w3-categories.json` |
+| `/api/applications` via Gateway | 200 (5 candidatures) | `w3-applications.json` |
+| `/api/meetings/hello`, `/api/notifications/hello` via Gateway | 200 | `w3-meetings-hello.json`, `w3-notifications-hello.json` |
+| `/actuator/gateway/routes` | 5 routes `lb://` | `w3-routes.json` |
+| Round Robin candidat (6 appels) | 8091 8081 8091 8081 8091 8081 | `w3-roundrobin-logs.txt` |
+| Random candidat (10 appels) + job en Round Robin | voir ci-dessus | `w3-random.txt` |
+| Profil `static` | 5 routes `http://localhost:*`, `/api/jobs` → 200 | `w3-static-*.json` |
+| Profil `java-routes` | 5 routes `lb://`, `/api/applications` → 200, alternance 8081/8091 | `w3-java-routes-*.json` |
+| Eureka | GATEWAY + 7 instances UP (candidat ×2, job ×2, candidature, meeting, notification) | `w3-eureka-apps.json` |
 
 ---
 

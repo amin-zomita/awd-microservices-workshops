@@ -1,0 +1,37 @@
+[
+  {
+    "id": 5,
+    "applicationDate": "2026-09-22",
+    "motivation": "Hands-on experience with Docker and GitHub Actions.",
+    "candidateId": 1,
+    "jobId": 5
+  },
+  {
+    "id": 4,
+    "applicationDate": "2026-09-20",
+    "motivation": "Strong SQL skills and Power BI certification.",
+    "candidateId": 3,
+    "jobId": 3
+  },
+  {
+    "id": 3,
+    "applicationDate": "2026-09-15",
+    "motivation": "Interested in backend development as well.",
+    "candidateId": 2,
+    "jobId": 1
+  },
+  {
+    "id": 2,
+    "applicationDate": "2026-09-14",
+    "motivation": "Passionate about front-end development with Angular.",
+    "candidateId": 2,
+    "jobId": 2
+  },
+  {
+    "id": 1,
+    "applicationDate": "2026-09-12",
+    "motivation": "Two years of experience with Spring Boot and REST APIs.",
+    "candidateId": 1,
+    "jobId": 1
+  }
+]

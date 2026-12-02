@@ -1,0 +1,24 @@
+# Workshop 3 - Round Robin (gateway lancée sans app.lb.candidat-random, port 8090)
+# 6 appels successifs : GET http://localhost:8090/api/candidates/instance
+# Séquence des ports renvoyés par candidat : 8091 8081 8091 8081 8091 8081
+#
+# Lignes de log de la gateway (ReactiveLoadBalancerClientFilter = instance choisie,
+# reactor.netty.http.client = connexion vers l'instance) :
+2026-12-02T17:31:37.603+01:00 DEBUG 18684 --- [gateway] [ctor-http-nio-4] o.s.c.g.h.RoutePredicateHandlerMapping   : Route matched: candidat
+2026-12-02T17:31:37.607+01:00 TRACE 18684 --- [gateway] [ctor-http-nio-4] s.c.g.f.ReactiveLoadBalancerClientFilter : LoadBalancerClientFilter url chosen: http://192.168.44.1:8091/api/candidates/instance
+2026-12-02T17:31:37.612+01:00 DEBUG 18684 --- [gateway] [ctor-http-nio-3] r.netty.http.client.HttpClientConnect    : [0deb3501-2, L:/192.168.44.1:61716 - R:/192.168.44.1:8091] Handler is being applied: {uri=http://192.168.44.1:8091/api/candidates/instance, method=GET}
+2026-12-02T17:31:38.099+01:00 DEBUG 18684 --- [gateway] [ctor-http-nio-5] o.s.c.g.h.RoutePredicateHandlerMapping   : Route matched: candidat
+2026-12-02T17:31:38.102+01:00 TRACE 18684 --- [gateway] [ctor-http-nio-5] s.c.g.f.ReactiveLoadBalancerClientFilter : LoadBalancerClientFilter url chosen: http://192.168.44.1:8081/api/candidates/instance
+2026-12-02T17:31:38.105+01:00 DEBUG 18684 --- [gateway] [ctor-http-nio-4] r.netty.http.client.HttpClientConnect    : [7a420a03-2, L:/192.168.44.1:61718 - R:/192.168.44.1:8081] Handler is being applied: {uri=http://192.168.44.1:8081/api/candidates/instance, method=GET}
+2026-12-02T17:31:38.494+01:00 DEBUG 18684 --- [gateway] [ctor-http-nio-6] o.s.c.g.h.RoutePredicateHandlerMapping   : Route matched: candidat
+2026-12-02T17:31:38.496+01:00 TRACE 18684 --- [gateway] [ctor-http-nio-6] s.c.g.f.ReactiveLoadBalancerClientFilter : LoadBalancerClientFilter url chosen: http://192.168.44.1:8091/api/candidates/instance
+2026-12-02T17:31:38.501+01:00 DEBUG 18684 --- [gateway] [ctor-http-nio-3] r.netty.http.client.HttpClientConnect    : [0deb3501-3, L:/192.168.44.1:61716 - R:/192.168.44.1:8091] Handler is being applied: {uri=http://192.168.44.1:8091/api/candidates/instance, method=GET}
+2026-12-02T17:31:38.967+01:00 DEBUG 18684 --- [gateway] [ctor-http-nio-7] o.s.c.g.h.RoutePredicateHandlerMapping   : Route matched: candidat
+2026-12-02T17:31:38.970+01:00 TRACE 18684 --- [gateway] [ctor-http-nio-7] s.c.g.f.ReactiveLoadBalancerClientFilter : LoadBalancerClientFilter url chosen: http://192.168.44.1:8081/api/candidates/instance
+2026-12-02T17:31:38.972+01:00 DEBUG 18684 --- [gateway] [ctor-http-nio-4] r.netty.http.client.HttpClientConnect    : [7a420a03-3, L:/192.168.44.1:61718 - R:/192.168.44.1:8081] Handler is being applied: {uri=http://192.168.44.1:8081/api/candidates/instance, method=GET}
+2026-12-02T17:31:39.431+01:00 DEBUG 18684 --- [gateway] [ctor-http-nio-8] o.s.c.g.h.RoutePredicateHandlerMapping   : Route matched: candidat
+2026-12-02T17:31:39.433+01:00 TRACE 18684 --- [gateway] [ctor-http-nio-8] s.c.g.f.ReactiveLoadBalancerClientFilter : LoadBalancerClientFilter url chosen: http://192.168.44.1:8091/api/candidates/instance
+2026-12-02T17:31:39.436+01:00 DEBUG 18684 --- [gateway] [ctor-http-nio-3] r.netty.http.client.HttpClientConnect    : [0deb3501-4, L:/192.168.44.1:61716 - R:/192.168.44.1:8091] Handler is being applied: {uri=http://192.168.44.1:8091/api/candidates/instance, method=GET}
+2026-12-02T17:31:39.932+01:00 DEBUG 18684 --- [gateway] [ctor-http-nio-1] o.s.c.g.h.RoutePredicateHandlerMapping   : Route matched: candidat
+2026-12-02T17:31:39.935+01:00 TRACE 18684 --- [gateway] [ctor-http-nio-1] s.c.g.f.ReactiveLoadBalancerClientFilter : LoadBalancerClientFilter url chosen: http://192.168.44.1:8081/api/candidates/instance
+2026-12-02T17:31:39.938+01:00 DEBUG 18684 --- [gateway] [ctor-http-nio-4] r.netty.http.client.HttpClientConnect    : [7a420a03-4, L:/192.168.44.1:61718 - R:/192.168.44.1:8081] Handler is being applied: {uri=http://192.168.44.1:8081/api/candidates/instance, method=GET}

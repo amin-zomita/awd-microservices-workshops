@@ -1,0 +1,23 @@
+[
+  {
+    "id": 1,
+    "street": "Avenue Habib Bourguiba",
+    "houseNumber": "12",
+    "zipCode": "1001",
+    "candidateId": 1
+  },
+  {
+    "id": 2,
+    "street": "Rue de Marseille",
+    "houseNumber": "5",
+    "zipCode": "1000",
+    "candidateId": 2
+  },
+  {
+    "id": 3,
+    "street": "Rue du Lac Leman",
+    "houseNumber": "27",
+    "zipCode": "1053",
+    "candidateId": 3
+  }
+]

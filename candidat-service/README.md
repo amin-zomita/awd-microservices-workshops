@@ -21,6 +21,8 @@ mvn spring-boot:run "-Dspring-boot.run.arguments=--server.port=8091"
 
 - API : http://localhost:8081/api/candidates
 - Swagger : http://localhost:8081/swagger-ui.html
+- Instance : http://localhost:8081/api/candidates/instance → `{"service":"candidat","port":8081}`
+  (`InstanceController`, sert à voir quelle instance répond derrière l'API Gateway)
 
 ## Actuator (observabilité)
 

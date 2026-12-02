@@ -1,0 +1,26 @@
+# Workshop 3 - Random appliqué uniquement à candidat
+# Gateway relancée avec --app.lb.candidat-random=true (port 8090)
+# 2 instances candidat (8081, 8091) et 2 instances job (8082, 8092)
+#
+# 10 appels : GET http://localhost:8090/api/candidates/instance
+Séquence candidat (Random)      : 8081 8091 8081 8081 8091 8081 8081 8081 8091 8091
+# 6 appels : GET http://localhost:8090/api/jobs (instance lue dans les logs 'url chosen')
+Séquence job (Round Robin)      : 8092 8082 8092 8082 8092 8082 
+#
+# Lignes de log de la gateway :
+2026-12-02T17:32:21.837+01:00 TRACE 10676 --- [gateway] [ctor-http-nio-3] s.c.g.f.ReactiveLoadBalancerClientFilter : LoadBalancerClientFilter url chosen: http://192.168.44.1:8081/api/candidates/instance
+2026-12-02T17:32:22.287+01:00 TRACE 10676 --- [gateway] [ctor-http-nio-4] s.c.g.f.ReactiveLoadBalancerClientFilter : LoadBalancerClientFilter url chosen: http://192.168.44.1:8091/api/candidates/instance
+2026-12-02T17:32:22.877+01:00 TRACE 10676 --- [gateway] [ctor-http-nio-5] s.c.g.f.ReactiveLoadBalancerClientFilter : LoadBalancerClientFilter url chosen: http://192.168.44.1:8081/api/candidates/instance
+2026-12-02T17:32:23.516+01:00 TRACE 10676 --- [gateway] [ctor-http-nio-6] s.c.g.f.ReactiveLoadBalancerClientFilter : LoadBalancerClientFilter url chosen: http://192.168.44.1:8081/api/candidates/instance
+2026-12-02T17:32:24.086+01:00 TRACE 10676 --- [gateway] [ctor-http-nio-7] s.c.g.f.ReactiveLoadBalancerClientFilter : LoadBalancerClientFilter url chosen: http://192.168.44.1:8091/api/candidates/instance
+2026-12-02T17:32:24.529+01:00 TRACE 10676 --- [gateway] [ctor-http-nio-8] s.c.g.f.ReactiveLoadBalancerClientFilter : LoadBalancerClientFilter url chosen: http://192.168.44.1:8081/api/candidates/instance
+2026-12-02T17:32:24.973+01:00 TRACE 10676 --- [gateway] [ctor-http-nio-1] s.c.g.f.ReactiveLoadBalancerClientFilter : LoadBalancerClientFilter url chosen: http://192.168.44.1:8081/api/candidates/instance
+2026-12-02T17:32:25.426+01:00 TRACE 10676 --- [gateway] [ctor-http-nio-2] s.c.g.f.ReactiveLoadBalancerClientFilter : LoadBalancerClientFilter url chosen: http://192.168.44.1:8081/api/candidates/instance
+2026-12-02T17:32:25.807+01:00 TRACE 10676 --- [gateway] [ctor-http-nio-3] s.c.g.f.ReactiveLoadBalancerClientFilter : LoadBalancerClientFilter url chosen: http://192.168.44.1:8091/api/candidates/instance
+2026-12-02T17:32:26.237+01:00 TRACE 10676 --- [gateway] [ctor-http-nio-4] s.c.g.f.ReactiveLoadBalancerClientFilter : LoadBalancerClientFilter url chosen: http://192.168.44.1:8091/api/candidates/instance
+2026-12-02T17:32:26.982+01:00 TRACE 10676 --- [gateway] [ctor-http-nio-5] s.c.g.f.ReactiveLoadBalancerClientFilter : LoadBalancerClientFilter url chosen: http://192.168.44.1:8092/api/jobs
+2026-12-02T17:32:27.124+01:00 TRACE 10676 --- [gateway] [ctor-http-nio-6] s.c.g.f.ReactiveLoadBalancerClientFilter : LoadBalancerClientFilter url chosen: http://192.168.44.1:8082/api/jobs
+2026-12-02T17:32:27.279+01:00 TRACE 10676 --- [gateway] [ctor-http-nio-7] s.c.g.f.ReactiveLoadBalancerClientFilter : LoadBalancerClientFilter url chosen: http://192.168.44.1:8092/api/jobs
+2026-12-02T17:32:27.381+01:00 TRACE 10676 --- [gateway] [ctor-http-nio-8] s.c.g.f.ReactiveLoadBalancerClientFilter : LoadBalancerClientFilter url chosen: http://192.168.44.1:8082/api/jobs
+2026-12-02T17:32:27.519+01:00 TRACE 10676 --- [gateway] [ctor-http-nio-1] s.c.g.f.ReactiveLoadBalancerClientFilter : LoadBalancerClientFilter url chosen: http://192.168.44.1:8092/api/jobs
+2026-12-02T17:32:27.660+01:00 TRACE 10676 --- [gateway] [ctor-http-nio-2] s.c.g.f.ReactiveLoadBalancerClientFilter : LoadBalancerClientFilter url chosen: http://192.168.44.1:8082/api/jobs

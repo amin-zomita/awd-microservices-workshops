@@ -1,0 +1,366 @@
+{
+  "applications": {
+    "versions__delta": "1",
+    "apps__hashcode": "UP_8_",
+    "application": [
+      {
+        "name": "CANDIDATURE",
+        "instance": [
+          {
+            "instanceId": "localhost:candidature:8085",
+            "hostName": "192.168.44.1",
+            "app": "CANDIDATURE",
+            "ipAddr": "192.168.44.1",
+            "status": "UP",
+            "overriddenStatus": "UNKNOWN",
+            "port": {
+              "$": 8085,
+              "@enabled": "true"
+            },
+            "securePort": {
+              "$": 443,
+              "@enabled": "false"
+            },
+            "countryId": 1,
+            "dataCenterInfo": {
+              "@class": "com.netflix.appinfo.InstanceInfo$DefaultDataCenterInfo",
+              "name": "MyOwn"
+            },
+            "leaseInfo": {
+              "renewalIntervalInSecs": 30,
+              "durationInSecs": 90,
+              "registrationTimestamp": 1796228856541,
+              "lastRenewalTimestamp": 1796229276630,
+              "evictionTimestamp": 0,
+              "serviceUpTimestamp": 1796228856541
+            },
+            "metadata": {
+              "management.port": "8085"
+            },
+            "homePageUrl": "http://192.168.44.1:8085/",
+            "statusPageUrl": "http://192.168.44.1:8085/actuator/info",
+            "healthCheckUrl": "http://192.168.44.1:8085/actuator/health",
+            "vipAddress": "candidature",
+            "secureVipAddress": "candidature",
+            "isCoordinatingDiscoveryServer": "false",
+            "lastUpdatedTimestamp": "1796228856541",
+            "lastDirtyTimestamp": "1796228856329",
+            "actionType": "ADDED"
+          }
+        ]
+      },
+      {
+        "name": "GATEWAY",
+        "instance": [
+          {
+            "instanceId": "localhost:gateway:8090",
+            "hostName": "192.168.44.1",
+            "app": "GATEWAY",
+            "ipAddr": "192.168.44.1",
+            "status": "UP",
+            "overriddenStatus": "UNKNOWN",
+            "port": {
+              "$": 8090,
+              "@enabled": "true"
+            },
+            "securePort": {
+              "$": 443,
+              "@enabled": "false"
+            },
+            "countryId": 1,
+            "dataCenterInfo": {
+              "@class": "com.netflix.appinfo.InstanceInfo$DefaultDataCenterInfo",
+              "name": "MyOwn"
+            },
+            "leaseInfo": {
+              "renewalIntervalInSecs": 30,
+              "durationInSecs": 90,
+              "registrationTimestamp": 1796229209345,
+              "lastRenewalTimestamp": 1796229209345,
+              "evictionTimestamp": 0,
+              "serviceUpTimestamp": 1796229209345
+            },
+            "metadata": {
+              "management.port": "8090"
+            },
+            "homePageUrl": "http://192.168.44.1:8090/",
+            "statusPageUrl": "http://192.168.44.1:8090/actuator/info",
+            "healthCheckUrl": "http://192.168.44.1:8090/actuator/health",
+            "vipAddress": "gateway",
+            "secureVipAddress": "gateway",
+            "isCoordinatingDiscoveryServer": "false",
+            "lastUpdatedTimestamp": "1796229209345",
+            "lastDirtyTimestamp": "1796229209292",
+            "actionType": "ADDED"
+          }
+        ]
+      },
+      {
+        "name": "NOTIFICATION",
+        "instance": [
+          {
+            "instanceId": "localhost:notification:8084",
+            "hostName": "localhost",
+            "app": "NOTIFICATION",
+            "ipAddr": "127.0.0.1",
+            "status": "UP",
+            "overriddenStatus": "UNKNOWN",
+            "port": {
+              "$": 8084,
+              "@enabled": "true"
+            },
+            "securePort": {
+              "$": 9443,
+              "@enabled": "false"
+            },
+            "countryId": 1,
+            "dataCenterInfo": {
+              "@class": "com.netflix.appinfo.InstanceInfo$DefaultDataCenterInfo",
+              "name": "MyOwn"
+            },
+            "leaseInfo": {
+              "renewalIntervalInSecs": 30,
+              "durationInSecs": 90,
+              "registrationTimestamp": 1796228803155,
+              "lastRenewalTimestamp": 1796229284435,
+              "evictionTimestamp": 0,
+              "serviceUpTimestamp": 1796228803155
+            },
+            "metadata": {
+              "zone": "default",
+              "management.port": "8084"
+            },
+            "homePageUrl": "http://localhost:8084/",
+            "statusPageUrl": "http://localhost:8084/info",
+            "healthCheckUrl": "http://localhost:8084/health",
+            "secureHealthCheckUrl": "",
+            "vipAddress": "notification",
+            "secureVipAddress": "notification",
+            "isCoordinatingDiscoveryServer": "false",
+            "lastUpdatedTimestamp": "1796228803155",
+            "lastDirtyTimestamp": "1796228799613",
+            "actionType": "ADDED"
+          }
+        ]
+      },
+      {
+        "name": "MEETING",
+        "instance": [
+          {
+            "instanceId": "localhost:meeting:8083",
+            "hostName": "localhost",
+            "app": "MEETING",
+            "ipAddr": "127.0.0.1",
+            "status": "UP",
+            "overriddenStatus": "UNKNOWN",
+            "port": {
+              "$": 8083,
+              "@enabled": "true"
+            },
+            "securePort": {
+              "$": 7002,
+              "@enabled": "false"
+            },
+            "countryId": 1,
+            "dataCenterInfo": {
+              "@class": "com.netflix.appinfo.InstanceInfo$DefaultDataCenterInfo",
+              "name": "MyOwn"
+            },
+            "leaseInfo": {
+              "renewalIntervalInSecs": 30,
+              "durationInSecs": 90,
+              "registrationTimestamp": 1796228793391,
+              "lastRenewalTimestamp": 1796229273546,
+              "evictionTimestamp": 0,
+              "serviceUpTimestamp": 1796228793393
+            },
+            "metadata": {
+              "@class": "java.util.Collections$EmptyMap"
+            },
+            "statusPageUrl": "http://localhost:8083/info",
+            "healthCheckUrl": "http://localhost:8083/health",
+            "vipAddress": "meeting",
+            "isCoordinatingDiscoveryServer": "false",
+            "lastUpdatedTimestamp": "1796228793393",
+            "lastDirtyTimestamp": "1796228793214",
+            "actionType": "ADDED"
+          }
+        ]
+      },
+      {
+        "name": "CANDIDAT",
+        "instance": [
+          {
+            "instanceId": "localhost:candidat:8091",
+            "hostName": "192.168.44.1",
+            "app": "CANDIDAT",
+            "ipAddr": "192.168.44.1",
+            "status": "UP",
+            "overriddenStatus": "UNKNOWN",
+            "port": {
+              "$": 8091,
+              "@enabled": "true"
+            },
+            "securePort": {
+              "$": 443,
+              "@enabled": "false"
+            },
+            "countryId": 1,
+            "dataCenterInfo": {
+              "@class": "com.netflix.appinfo.InstanceInfo$DefaultDataCenterInfo",
+              "name": "MyOwn"
+            },
+            "leaseInfo": {
+              "renewalIntervalInSecs": 30,
+              "durationInSecs": 90,
+              "registrationTimestamp": 1796228855664,
+              "lastRenewalTimestamp": 1796229273871,
+              "evictionTimestamp": 0,
+              "serviceUpTimestamp": 1796228855664
+            },
+            "metadata": {
+              "management.port": "8091"
+            },
+            "homePageUrl": "http://192.168.44.1:8091/",
+            "statusPageUrl": "http://192.168.44.1:8091/actuator/info",
+            "healthCheckUrl": "http://192.168.44.1:8091/actuator/health",
+            "vipAddress": "candidat",
+            "secureVipAddress": "candidat",
+            "isCoordinatingDiscoveryServer": "false",
+            "lastUpdatedTimestamp": "1796228855664",
+            "lastDirtyTimestamp": "1796228853536",
+            "actionType": "ADDED"
+          },
+          {
+            "instanceId": "localhost:candidat:8081",
+            "hostName": "192.168.44.1",
+            "app": "CANDIDAT",
+            "ipAddr": "192.168.44.1",
+            "status": "UP",
+            "overriddenStatus": "UNKNOWN",
+            "port": {
+              "$": 8081,
+              "@enabled": "true"
+            },
+            "securePort": {
+              "$": 443,
+              "@enabled": "false"
+            },
+            "countryId": 1,
+            "dataCenterInfo": {
+              "@class": "com.netflix.appinfo.InstanceInfo$DefaultDataCenterInfo",
+              "name": "MyOwn"
+            },
+            "leaseInfo": {
+              "renewalIntervalInSecs": 30,
+              "durationInSecs": 90,
+              "registrationTimestamp": 1796228856652,
+              "lastRenewalTimestamp": 1796229275681,
+              "evictionTimestamp": 0,
+              "serviceUpTimestamp": 1796228856652
+            },
+            "metadata": {
+              "management.port": "8081"
+            },
+            "homePageUrl": "http://192.168.44.1:8081/",
+            "statusPageUrl": "http://192.168.44.1:8081/actuator/info",
+            "healthCheckUrl": "http://192.168.44.1:8081/actuator/health",
+            "vipAddress": "candidat",
+            "secureVipAddress": "candidat",
+            "isCoordinatingDiscoveryServer": "false",
+            "lastUpdatedTimestamp": "1796228856652",
+            "lastDirtyTimestamp": "1796228855358",
+            "actionType": "ADDED"
+          }
+        ]
+      },
+      {
+        "name": "JOB",
+        "instance": [
+          {
+            "instanceId": "localhost:job:8092",
+            "hostName": "192.168.44.1",
+            "app": "JOB",
+            "ipAddr": "192.168.44.1",
+            "status": "UP",
+            "overriddenStatus": "UNKNOWN",
+            "port": {
+              "$": 8092,
+              "@enabled": "true"
+            },
+            "securePort": {
+              "$": 443,
+              "@enabled": "false"
+            },
+            "countryId": 1,
+            "dataCenterInfo": {
+              "@class": "com.netflix.appinfo.InstanceInfo$DefaultDataCenterInfo",
+              "name": "MyOwn"
+            },
+            "leaseInfo": {
+              "renewalIntervalInSecs": 30,
+              "durationInSecs": 90,
+              "registrationTimestamp": 1796228856585,
+              "lastRenewalTimestamp": 1796229276770,
+              "evictionTimestamp": 0,
+              "serviceUpTimestamp": 1796228856585
+            },
+            "metadata": {
+              "management.port": "8092"
+            },
+            "homePageUrl": "http://192.168.44.1:8092/",
+            "statusPageUrl": "http://192.168.44.1:8092/actuator/info",
+            "healthCheckUrl": "http://192.168.44.1:8092/actuator/health",
+            "vipAddress": "job",
+            "secureVipAddress": "job",
+            "isCoordinatingDiscoveryServer": "false",
+            "lastUpdatedTimestamp": "1796228856585",
+            "lastDirtyTimestamp": "1796228856451",
+            "actionType": "ADDED"
+          },
+          {
+            "instanceId": "localhost:job:8082",
+            "hostName": "192.168.44.1",
+            "app": "JOB",
+            "ipAddr": "192.168.44.1",
+            "status": "UP",
+            "overriddenStatus": "UNKNOWN",
+            "port": {
+              "$": 8082,
+              "@enabled": "true"
+            },
+            "securePort": {
+              "$": 443,
+              "@enabled": "false"
+            },
+            "countryId": 1,
+            "dataCenterInfo": {
+              "@class": "com.netflix.appinfo.InstanceInfo$DefaultDataCenterInfo",
+              "name": "MyOwn"
+            },
+            "leaseInfo": {
+              "renewalIntervalInSecs": 30,
+              "durationInSecs": 90,
+              "registrationTimestamp": 1796228856040,
+              "lastRenewalTimestamp": 1796229276086,
+              "evictionTimestamp": 0,
+              "serviceUpTimestamp": 1796228856040
+            },
+            "metadata": {
+              "management.port": "8082"
+            },
+            "homePageUrl": "http://192.168.44.1:8082/",
+            "statusPageUrl": "http://192.168.44.1:8082/actuator/info",
+            "healthCheckUrl": "http://192.168.44.1:8082/actuator/health",
+            "vipAddress": "job",
+            "secureVipAddress": "job",
+            "isCoordinatingDiscoveryServer": "false",
+            "lastUpdatedTimestamp": "1796228856040",
+            "lastDirtyTimestamp": "1796228855789",
+            "actionType": "ADDED"
+          }
+        ]
+      }
+    ]
+  }
+}

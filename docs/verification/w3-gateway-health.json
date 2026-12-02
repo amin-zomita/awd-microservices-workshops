@@ -1,0 +1,81 @@
+{
+  "status": "UP",
+  "components": {
+    "discoveryComposite": {
+      "status": "UP",
+      "components": {
+        "discoveryClient": {
+          "status": "UP",
+          "details": {
+            "services": [
+              "candidature",
+              "notification",
+              "meeting",
+              "candidat",
+              "job"
+            ]
+          }
+        },
+        "eureka": {
+          "description": "Eureka discovery client has not yet successfully connected to a Eureka server",
+          "status": "UP",
+          "details": {
+            "applications": {
+              "CANDIDATURE": 1,
+              "NOTIFICATION": 1,
+              "MEETING": 1,
+              "CANDIDAT": 2,
+              "JOB": 2
+            }
+          }
+        }
+      }
+    },
+    "diskSpace": {
+      "status": "UP",
+      "details": {
+        "total": 255114342400,
+        "free": 37788770304,
+        "threshold": 10485760,
+        "path": "C:\\Users\\Amine\\Desktop\\workshopWEB\\microservices\\gateway-service\\.",
+        "exists": true
+      }
+    },
+    "ping": {
+      "status": "UP"
+    },
+    "reactiveDiscoveryClients": {
+      "status": "UP",
+      "components": {
+        "Simple Reactive Discovery Client": {
+          "status": "UP",
+          "details": {
+            "services": []
+          }
+        },
+        "Spring Cloud Eureka Reactive Discovery Client": {
+          "status": "UP",
+          "details": {
+            "services": [
+              "candidature",
+              "notification",
+              "meeting",
+              "candidat",
+              "job"
+            ]
+          }
+        }
+      }
+    },
+    "refreshScope": {
+      "status": "UP"
+    },
+    "ssl": {
+      "status": "UP",
+      "details": {
+        "validChains": [],
+        "invalidChains": []
+      }
+    }
+  }
+}

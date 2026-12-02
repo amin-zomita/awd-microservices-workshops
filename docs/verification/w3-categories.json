@@ -1,0 +1,17 @@
+[
+  {
+    "id": 1,
+    "name": "Software Development",
+    "description": "Backend, frontend and mobile development jobs"
+  },
+  {
+    "id": 2,
+    "name": "Data",
+    "description": "Data engineering, data science and BI"
+  },
+  {
+    "id": 3,
+    "name": "DevOps",
+    "description": "Cloud, CI/CD and infrastructure"
+  }
+]

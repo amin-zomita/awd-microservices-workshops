@@ -1,0 +1,5 @@
+{
+  "service": "NOTIFICATION",
+  "message": "Hello from Notification (Python)",
+  "port": 8084
+}

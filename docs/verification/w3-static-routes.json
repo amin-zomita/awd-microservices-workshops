@@ -1,0 +1,37 @@
+[
+  {
+    "predicate": "(RouteDefinitionRouteLocator$$Lambda$1340/0x00000252336c62d8 && Paths: [/api/candidates/**, /api/addresses/**], match trailing slash: true)",
+    "route_id": "candidat",
+    "filters": [],
+    "uri": "http://localhost:8081",
+    "order": 0
+  },
+  {
+    "predicate": "(RouteDefinitionRouteLocator$$Lambda$1340/0x00000252336c62d8 && Paths: [/api/jobs/**, /api/categories/**], match trailing slash: true)",
+    "route_id": "job",
+    "filters": [],
+    "uri": "http://localhost:8082",
+    "order": 0
+  },
+  {
+    "predicate": "(RouteDefinitionRouteLocator$$Lambda$1340/0x00000252336c62d8 && Paths: [/api/applications/**], match trailing slash: true)",
+    "route_id": "candidature",
+    "filters": [],
+    "uri": "http://localhost:8085",
+    "order": 0
+  },
+  {
+    "predicate": "(RouteDefinitionRouteLocator$$Lambda$1340/0x00000252336c62d8 && Paths: [/api/meetings/**], match trailing slash: true)",
+    "route_id": "meeting",
+    "filters": [],
+    "uri": "http://localhost:8083",
+    "order": 0
+  },
+  {
+    "predicate": "(RouteDefinitionRouteLocator$$Lambda$1340/0x00000252336c62d8 && Paths: [/api/notifications/**], match trailing slash: true)",
+    "route_id": "notification",
+    "filters": [],
+    "uri": "http://localhost:8084",
+    "order": 0
+  }
+]

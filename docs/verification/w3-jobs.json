@@ -1,0 +1,62 @@
+[
+  {
+    "id": 5,
+    "name": "DevOps Engineer",
+    "description": "Docker, Kubernetes and Jenkins pipelines",
+    "available": true,
+    "date": "2026-09-15",
+    "category": {
+      "id": 3,
+      "name": "DevOps",
+      "description": "Cloud, CI/CD and infrastructure"
+    }
+  },
+  {
+    "id": 2,
+    "name": "Angular Developer",
+    "description": "Develop web front-ends with Angular",
+    "available": true,
+    "date": "2026-09-10",
+    "category": {
+      "id": 1,
+      "name": "Software Development",
+      "description": "Backend, frontend and mobile development jobs"
+    }
+  },
+  {
+    "id": 1,
+    "name": "Java Spring Boot Developer",
+    "description": "Build microservices with Spring Boot and Spring Cloud",
+    "available": true,
+    "date": "2026-09-01",
+    "category": {
+      "id": 1,
+      "name": "Software Development",
+      "description": "Backend, frontend and mobile development jobs"
+    }
+  },
+  {
+    "id": 3,
+    "name": "Data Analyst",
+    "description": "Dashboards and reporting with SQL and Power BI",
+    "available": true,
+    "date": "2026-08-20",
+    "category": {
+      "id": 2,
+      "name": "Data",
+      "description": "Data engineering, data science and BI"
+    }
+  },
+  {
+    "id": 4,
+    "name": "Data Engineer",
+    "description": "Build data pipelines",
+    "available": false,
+    "date": "2026-07-15",
+    "category": {
+      "id": 2,
+      "name": "Data",
+      "description": "Data engineering, data science and BI"
+    }
+  }
+]

@@ -1,0 +1,5 @@
+{
+  "service": "MEETING",
+  "message": "Hello from Meeting (Node.js)",
+  "port": 8083
+}

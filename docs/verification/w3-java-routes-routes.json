@@ -1,0 +1,37 @@
+[
+  {
+    "predicate": "Paths: [/api/candidates/**, /api/addresses/**], match trailing slash: true",
+    "route_id": "candidat",
+    "filters": [],
+    "uri": "lb://candidat",
+    "order": 0
+  },
+  {
+    "predicate": "Paths: [/api/jobs/**, /api/categories/**], match trailing slash: true",
+    "route_id": "job",
+    "filters": [],
+    "uri": "lb://job",
+    "order": 0
+  },
+  {
+    "predicate": "Paths: [/api/applications/**], match trailing slash: true",
+    "route_id": "candidature",
+    "filters": [],
+    "uri": "lb://candidature",
+    "order": 0
+  },
+  {
+    "predicate": "Paths: [/api/meetings/**], match trailing slash: true",
+    "route_id": "meeting",
+    "filters": [],
+    "uri": "lb://meeting",
+    "order": 0
+  },
+  {
+    "predicate": "Paths: [/api/notifications/**], match trailing slash: true",
+    "route_id": "notification",
+    "filters": [],
+    "uri": "lb://notification",
+    "order": 0
+  }
+]

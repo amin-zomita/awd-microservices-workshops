@@ -1,0 +1,37 @@
+[
+  {
+    "predicate": "(RouteDefinitionRouteLocator$$Lambda$1337/0x0000021c046c49b0 && Paths: [/api/candidates/**, /api/addresses/**], match trailing slash: true)",
+    "route_id": "candidat",
+    "filters": [],
+    "uri": "lb://candidat",
+    "order": 0
+  },
+  {
+    "predicate": "(RouteDefinitionRouteLocator$$Lambda$1337/0x0000021c046c49b0 && Paths: [/api/jobs/**, /api/categories/**], match trailing slash: true)",
+    "route_id": "job",
+    "filters": [],
+    "uri": "lb://job",
+    "order": 0
+  },
+  {
+    "predicate": "(RouteDefinitionRouteLocator$$Lambda$1337/0x0000021c046c49b0 && Paths: [/api/applications/**], match trailing slash: true)",
+    "route_id": "candidature",
+    "filters": [],
+    "uri": "lb://candidature",
+    "order": 0
+  },
+  {
+    "predicate": "(RouteDefinitionRouteLocator$$Lambda$1337/0x0000021c046c49b0 && Paths: [/api/meetings/**], match trailing slash: true)",
+    "route_id": "meeting",
+    "filters": [],
+    "uri": "lb://meeting",
+    "order": 0
+  },
+  {
+    "predicate": "(RouteDefinitionRouteLocator$$Lambda$1337/0x0000021c046c49b0 && Paths: [/api/notifications/**], match trailing slash: true)",
+    "route_id": "notification",
+    "filters": [],
+    "uri": "lb://notification",
+    "order": 0
+  }
+]

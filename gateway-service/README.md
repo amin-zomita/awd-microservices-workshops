@@ -1,0 +1,107 @@
+# gateway-service
+
+**API Gateway** de la plateforme : le point d'entrée unique (http://localhost:8080)
+vers tous les microservices. Pour chaque requête, la Gateway cherche la route dont
+le chemin correspond, choisit une instance du service visé, puis lui transmet la
+requête. Les clients n'ont donc plus besoin de connaître les ports de chaque service.
+
+| Élément | Valeur |
+|---|---|
+| Technologie | Spring Boot 3.5.6, Spring Cloud 2025.0.0, **Spring Cloud Gateway Server WebFlux** (réactif, Netty) |
+| Port | **8080** (le 8085 de l'énoncé est déjà pris par candidature-service) |
+| Nom Eureka | `gateway` (affiché `GATEWAY`) |
+| Dépendances | `spring-cloud-starter-gateway-server-webflux`, `spring-cloud-starter-netflix-eureka-client`, `spring-boot-starter-actuator` |
+
+Différences avec l'énoncé :
+
+- `spring-cloud-starter-gateway` est déprécié : on utilise
+  `spring-cloud-starter-gateway-server-webflux`, avec le préfixe de propriétés
+  `spring.cloud.gateway.server.webflux.routes[...]` (au lieu de `spring.cloud.gateway.routes[...]`) ;
+- `@EnableEurekaClient` n'existe plus : la classe main porte `@EnableDiscoveryClient` ;
+- pas de `spring-boot-starter-web` : la Gateway est une application réactive ;
+- endpoint Actuator `gateway` : désactivé par défaut depuis Spring Cloud Gateway 4.3,
+  activé ici en lecture seule (`management.endpoint.gateway.access=read-only`).
+
+> Port 8080 occupé ? Sur le poste de test, le listener Oracle (`TNSLSNR.EXE`)
+> écoute sur 8080. Lancer alors la Gateway avec `--server.port=8090`
+> (c'est ce qui a été fait pour les vérifications).
+
+## Routes
+
+Les chemins sont ceux des contrôleurs des services. Ils sont transmis tels quels,
+sans réécriture : `GET :8080/api/jobs` → `GET <instance job>/api/jobs`.
+
+| Route (id) | Chemins | Dynamique (lb://) | Statique |
+|---|---|---|---|
+| `candidat` | `/api/candidates/**`, `/api/addresses/**` | `lb://candidat` | `http://localhost:8081` |
+| `job` | `/api/jobs/**`, `/api/categories/**` | `lb://job` | `http://localhost:8082` |
+| `candidature` | `/api/applications/**` | `lb://candidature` | `http://localhost:8085` |
+| `meeting` | `/api/meetings/**` | `lb://meeting` | `http://localhost:8083` |
+| `notification` | `/api/notifications/**` | `lb://notification` | `http://localhost:8084` |
+
+## Trois modes de configuration (un seul actif à la fois)
+
+| Profil | Où sont les routes | Type |
+|---|---|---|
+| *(aucun)* → profil `default` | `application-default.properties` | **Dynamique, méthode 2** (properties, `lb://`) |
+| `static` | `application-static.properties` | **Statique** (`http://localhost:PORT`, sans Eureka) |
+| `java-routes` | `config/GatewayRoutesConfig` (`@Profile("java-routes")`, `@Bean RouteLocator`) | **Dynamique, méthode 1** (classe Java, `lb://`) |
+
+Pourquoi `application-default.properties` : Spring Boot active le profil
+`default` **uniquement quand aucun autre profil n'est demandé**. Les routes `lb://`
+par défaut s'y trouvent, donc elles disparaissent d'elles-mêmes dès qu'on lance
+`static` ou `java-routes`. On n'a ni doublon, ni propriété à vider, ni condition à
+écrire. Le fichier `application.properties` ne contient que la configuration commune
+(port, Eureka, Actuator, logs).
+
+## Load balancing
+
+- Par défaut, toutes les routes `lb://` utilisent le **Round Robin**
+  (`RoundRobinLoadBalancer` de Spring Cloud LoadBalancer).
+- `app.lb.candidat-random=true` applique le **Random** au **seul** service `candidat` :
+  - `CandidatLoadBalancerConfig` : `@Configuration`, `@ConditionalOnProperty` et
+    `@LoadBalancerClient(name = "candidat", configuration = RandomLoadBalancerConfig.class)` ;
+  - `RandomLoadBalancerConfig` : **sans** `@Configuration`, pour que le scan ne la
+    rende pas globale. Elle définit un `@Bean ReactorLoadBalancer<ServiceInstance>`
+    qui renvoie un `RandomLoadBalancer`.
+- Pour voir quelle instance répond : `GET :8080/api/candidates/instance` renvoie le
+  port de l'instance candidat. Dans la console, la ligne
+  `ReactiveLoadBalancerClientFilter : LoadBalancerClientFilter url chosen: http://IP:PORT/...`
+  indique aussi l'instance choisie.
+
+## Logs de routage
+
+```properties
+logging.level.org.springframework.cloud.gateway=DEBUG
+logging.level.reactor.netty.http.client=DEBUG
+logging.level.org.springframework.cloud.gateway.filter.ReactiveLoadBalancerClientFilter=TRACE
+logging.level.org.springframework.cloud.loadbalancer=DEBUG
+```
+
+## Lancement
+
+Prérequis : eureka-server démarré, puis les services à joindre.
+
+```powershell
+cd gateway-service
+.\mvnw spring-boot:run                                                             # dynamique (properties)
+.\mvnw spring-boot:run "-Dspring-boot.run.arguments=--spring.profiles.active=static"       # statique
+.\mvnw spring-boot:run "-Dspring-boot.run.arguments=--spring.profiles.active=java-routes"  # dynamique (Java)
+.\mvnw spring-boot:run "-Dspring-boot.run.arguments=--app.lb.candidat-random=true"         # Random pour candidat
+# ou après .\mvnw clean package :
+java -jar target\gateway-service-0.0.1-SNAPSHOT.jar --app.lb.candidat-random=true
+```
+
+Deuxième instance de candidat (pour observer la répartition) :
+
+```powershell
+cd candidat-service; mvn spring-boot:run "-Dspring-boot.run.arguments=--server.port=8091"
+```
+
+## Tester
+
+- http://localhost:8080/api/candidates, /api/jobs, /api/applications,
+  /api/meetings/hello, /api/notifications/hello
+- http://localhost:8080/api/candidates/instance : port de l'instance candidat qui a répondu
+- http://localhost:8080/actuator/gateway/routes : routes chargées
+- http://localhost:8080/actuator/health
