@@ -1,0 +1,14 @@
+{
+  "name": "meeting-service",
+  "version": "1.0.0",
+  "description": "Microservice Node.js de gestion des entretiens (meetings), enregistré auprès du serveur Eureka",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "license": "ISC",
+  "dependencies": {
+    "eureka-js-client": "^4.5.0",
+    "express": "^5.3.0"
+  }
+}

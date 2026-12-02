@@ -1,0 +1,12 @@
+# Builds Maven
+target/
+# IDE IntelliJ
+.idea/
+*.iml
+# Node.js
+node_modules/
+# Python
+.venv/
+__pycache__/
+# Journaux
+*.log

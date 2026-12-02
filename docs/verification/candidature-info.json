@@ -1,0 +1,7 @@
+{
+  "app": {
+    "name": "candidature-service",
+    "version": "1.0.0",
+    "description": "Microservice de gestion des candidatures aux offres d'emploi (base MySQL awd_candidature_db)"
+  }
+}

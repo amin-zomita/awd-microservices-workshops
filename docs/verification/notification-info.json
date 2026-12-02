@@ -1,0 +1,5 @@
+{
+  "name": "notification-service",
+  "version": "1.0.0",
+  "description": "Microservice Python (FastAPI) d'envoi de notifications, enregistré auprès du serveur Eureka"
+}

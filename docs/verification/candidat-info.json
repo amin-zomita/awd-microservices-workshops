@@ -1,0 +1,8 @@
+{
+  "app": {
+    "name": "candidat-service",
+    "version": "1.0.0",
+    "description": "Microservice de gestion des candidats et de leurs adresses (base H2)",
+    "team": "Nom de votre équipe"
+  }
+}

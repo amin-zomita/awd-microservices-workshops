@@ -1,0 +1,5 @@
+{
+  "name": "meeting-service",
+  "version": "1.0.0",
+  "description": "Microservice Node.js de gestion des entretiens (meetings), enregistré auprès du serveur Eureka"
+}

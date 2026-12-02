@@ -1,0 +1,7 @@
+{
+  "app": {
+    "name": "job-service",
+    "version": "1.0.0",
+    "description": "Microservice de gestion des offres d'emploi et de leurs catégories (base MySQL awd_job_db)"
+  }
+}
