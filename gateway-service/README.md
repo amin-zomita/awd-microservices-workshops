@@ -1,6 +1,6 @@
 # gateway-service
 
-**API Gateway** de la plateforme : le point d'entrée unique (http://localhost:8080)
+**API Gateway** de la plateforme : le point d'entrée unique (http://localhost:8090)
 vers tous les microservices. Pour chaque requête, la Gateway cherche la route dont
 le chemin correspond, choisit une instance du service visé, puis lui transmet la
 requête. Les clients n'ont donc plus besoin de connaître les ports de chaque service.
@@ -8,7 +8,7 @@ requête. Les clients n'ont donc plus besoin de connaître les ports de chaque s
 | Élément | Valeur |
 |---|---|
 | Technologie | Spring Boot 3.5.6, Spring Cloud 2025.0.0, **Spring Cloud Gateway Server WebFlux** (réactif, Netty) |
-| Port | **8080** (le 8085 de l'énoncé est déjà pris par candidature-service) |
+| Port | **8090** (le 8085 de l'énoncé est pris par candidature-service, le 8080 par le listener Oracle `TNSLSNR.EXE` du poste) |
 | Nom Eureka | `gateway` (affiché `GATEWAY`) |
 | Dépendances | `spring-cloud-starter-gateway-server-webflux`, `spring-cloud-starter-netflix-eureka-client`, `spring-boot-starter-actuator` |
 
@@ -22,14 +22,13 @@ Différences avec l'énoncé :
 - endpoint Actuator `gateway` : désactivé par défaut depuis Spring Cloud Gateway 4.3,
   activé ici en lecture seule (`management.endpoint.gateway.access=read-only`).
 
-> Port 8080 occupé ? Sur le poste de test, le listener Oracle (`TNSLSNR.EXE`)
-> écoute sur 8080. Lancer alors la Gateway avec `--server.port=8090`
-> (c'est ce qui a été fait pour les vérifications).
+> Port : 8090. Le 8080 habituel est occupé sur le poste par le listener Oracle
+> (`TNSLSNR.EXE`). Les vérifications du Workshop 3 ont déjà été faites sur 8090.
 
 ## Routes
 
 Les chemins sont ceux des contrôleurs des services. Ils sont transmis tels quels,
-sans réécriture : `GET :8080/api/jobs` → `GET <instance job>/api/jobs`.
+sans réécriture : `GET :8090/api/jobs` → `GET <instance job>/api/jobs`.
 
 | Route (id) | Chemins | Dynamique (lb://) | Statique |
 |---|---|---|---|
@@ -64,7 +63,7 @@ par défaut s'y trouvent, donc elles disparaissent d'elles-mêmes dès qu'on lan
   - `RandomLoadBalancerConfig` : **sans** `@Configuration`, pour que le scan ne la
     rende pas globale. Elle définit un `@Bean ReactorLoadBalancer<ServiceInstance>`
     qui renvoie un `RandomLoadBalancer`.
-- Pour voir quelle instance répond : `GET :8080/api/candidates/instance` renvoie le
+- Pour voir quelle instance répond : `GET :8090/api/candidates/instance` renvoie le
   port de l'instance candidat. Dans la console, la ligne
   `ReactiveLoadBalancerClientFilter : LoadBalancerClientFilter url chosen: http://IP:PORT/...`
   indique aussi l'instance choisie.
@@ -100,8 +99,8 @@ cd candidat-service; mvn spring-boot:run "-Dspring-boot.run.arguments=--server.p
 
 ## Tester
 
-- http://localhost:8080/api/candidates, /api/jobs, /api/applications,
+- http://localhost:8090/api/candidates, /api/jobs, /api/applications,
   /api/meetings/hello, /api/notifications/hello
-- http://localhost:8080/api/candidates/instance : port de l'instance candidat qui a répondu
-- http://localhost:8080/actuator/gateway/routes : routes chargées
-- http://localhost:8080/actuator/health
+- http://localhost:8090/api/candidates/instance : port de l'instance candidat qui a répondu
+- http://localhost:8090/actuator/gateway/routes : routes chargées
+- http://localhost:8090/actuator/health

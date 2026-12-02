@@ -49,11 +49,16 @@ public class ApplicationController {
 
     @PostMapping("/api/applications")
     @Operation(summary = "Apply to a job",
-            description = "Creates a candidature. A candidate cannot apply twice to the same job.")
+            description = "Creates a candidature. The candidate and the job are checked in their microservices "
+                    + "(OpenFeign). A candidate cannot apply twice to the same job.")
     @ApiResponse(responseCode = "201", description = "Candidature created")
     @ApiResponse(responseCode = "400", description = "Invalid input",
             content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
-    @ApiResponse(responseCode = "409", description = "Candidate already applied to this job",
+    @ApiResponse(responseCode = "404", description = "Candidate or job not found",
+            content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(responseCode = "409", description = "Job not available, or candidate already applied to this job",
+            content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(responseCode = "503", description = "Candidat or job service unavailable",
             content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
     public ResponseEntity<ApplicationResponse> create(@Valid @RequestBody ApplicationRequest request) {
         ApplicationResponse created = applicationService.create(request);

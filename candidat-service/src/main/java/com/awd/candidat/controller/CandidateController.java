@@ -2,7 +2,10 @@ package com.awd.candidat.controller;
 
 import com.awd.candidat.dto.CandidateRequest;
 import com.awd.candidat.dto.CandidateResponse;
+import com.awd.candidat.dto.JobDTO;
+import com.awd.candidat.exception.ResourceNotFoundException;
 import com.awd.candidat.service.CandidateService;
+import feign.FeignException;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -10,6 +13,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -34,6 +38,66 @@ public class CandidateController {
     @ApiResponse(responseCode = "200", description = "List of candidates")
     public List<CandidateResponse> findAll() {
         return candidateService.findAll();
+    }
+
+    // ---------------------------------------------------------------------------------
+    // Workshop OpenFeign. Pas de conflit avec GET /{id} : Spring MVC préfère toujours le
+    // segment littéral "jobs" à la variable {id}. /instance est dans InstanceController.
+    // ---------------------------------------------------------------------------------
+
+    @GetMapping("/jobs")
+    @Operation(summary = "List the jobs of the job microservice (OpenFeign)")
+    @ApiResponse(responseCode = "200", description = "List of jobs")
+    @ApiResponse(responseCode = "503", description = "Job service unavailable",
+            content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+    public List<JobDTO> getAllJobs() {
+        return candidateService.getJobs();
+    }
+
+    @GetMapping("/jobs/{id}")
+    @Operation(summary = "Get a job of the job microservice by id (OpenFeign)")
+    @ApiResponse(responseCode = "200", description = "Job found")
+    @ApiResponse(responseCode = "404", description = "Job not found",
+            content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(responseCode = "503", description = "Job service unavailable",
+            content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+    public JobDTO getJobById(@Parameter(description = "Job id", example = "1") @PathVariable("id") Long id) {
+        try {
+            return candidateService.getJobById(id);
+        } catch (FeignException.NotFound ex) {
+            throw new ResourceNotFoundException("Job", id);
+        }
+    }
+
+    @GetMapping("/{id}/favorite-jobs")
+    @Operation(summary = "List the favorite jobs of a candidate",
+            description = "Job details are read from the job microservice; favorites deleted in job are skipped.")
+    @ApiResponse(responseCode = "200", description = "Favorite jobs")
+    @ApiResponse(responseCode = "404", description = "Candidate not found",
+            content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(responseCode = "503", description = "Job service unavailable",
+            content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+    public List<JobDTO> getFavoriteJobs(@Parameter(description = "Candidate id", example = "1") @PathVariable("id") Long id) {
+        return candidateService.getFavoriteJobs(id);
+    }
+
+    @PostMapping("/{id}/favorite-jobs/{jobId}")
+    @Operation(summary = "Add a job to the candidate's favorites",
+            description = "The job is first checked in the job microservice. No request body.")
+    @ApiResponse(responseCode = "200", description = "Job saved as favorite")
+    @ApiResponse(responseCode = "404", description = "Candidate or job not found")
+    @ApiResponse(responseCode = "503", description = "Job service unavailable",
+            content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+    public ResponseEntity<String> saveFavoriteJob(@Parameter(description = "Candidate id", example = "1") @PathVariable("id") Long id,
+                                                  @Parameter(description = "Job id", example = "2") @PathVariable("jobId") Long jobId) {
+        // Vérification du job AVANT l'enregistrement : Feign lève NotFound si job répond 404
+        try {
+            candidateService.getJobById(jobId);
+        } catch (FeignException.NotFound ex) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Job not found with ID: " + jobId);
+        }
+        candidateService.saveFavoriteJob(id, jobId);
+        return ResponseEntity.ok("Job saved as favorite successfully.");
     }
 
     @GetMapping("/{id}")

@@ -26,6 +26,12 @@ public class GlobalExceptionHandler {
         return problem(HttpStatus.CONFLICT, "Conflict", ex.getMessage());
     }
 
+    /** Microservice candidat ou job arrêté / injoignable (appel OpenFeign). */
+    @ExceptionHandler(ServiceUnavailableException.class)
+    public ProblemDetail handleUnavailable(ServiceUnavailableException ex) {
+        return problem(HttpStatus.SERVICE_UNAVAILABLE, "Service unavailable", ex.getMessage());
+    }
+
     @ExceptionHandler(org.springframework.dao.DataIntegrityViolationException.class)
     public ProblemDetail handleIntegrity(org.springframework.dao.DataIntegrityViolationException ex) {
         return problem(HttpStatus.CONFLICT, "Conflict", "The operation violates a database constraint");

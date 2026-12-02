@@ -39,3 +39,24 @@ Avec `eureka.client.healthcheck.enabled=true`, le client Eureka publie dans le
 registre le statut calculé par `/actuator/health` : si un composant est DOWN,
 l'instance passe DOWN dans Eureka (et n'est plus proposée aux clients).
 
+## Workshop 4 — OpenFeign (vérification du candidat et du job)
+
+À la création d'une candidature (`POST /api/applications`), le service vérifie le
+candidat et le job dans leurs microservices, via deux clients Feign résolus par
+Eureka (sans url) :
+
+- `client/CandidateClient` : `@FeignClient(name = "candidat")`, appelle `GET /api/candidates/{id}` et renvoie un `CandidateDTO` ;
+- `client/JobClient` : `@FeignClient(name = "job")`, appelle `GET /api/jobs/{id}` et renvoie un `JobDTO(id, name, available)`.
+
+| Cas | Réponse |
+|---|---|
+| Candidat et job existants, job disponible | **201** Created |
+| Candidat inexistant | **404** `Candidate with id ... not found` |
+| Job inexistant | **404** `Job with id ... not found` |
+| Job non disponible (`available=false`) | **409** `Job ... is not available` |
+| Le candidat a déjà postulé à ce job | **409** |
+| Service candidat ou job arrêté ou injoignable | **503** `The candidat/job service is unavailable, please try again later` |
+
+Ces règles remplacent le TODO laissé au Workshop 1 dans `ApplicationService`. Les
+tests (`CandidatureServiceIntegrationTest`) remplacent les deux clients Feign par des
+`@MockitoBean` (candidat et job valides par défaut) et couvrent les cas 404, 409 et 503.

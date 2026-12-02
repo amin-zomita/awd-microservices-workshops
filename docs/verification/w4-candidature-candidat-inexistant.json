@@ -1,0 +1,7 @@
+{
+  "type": "about:blank",
+  "title": "Resource not found",
+  "status": 404,
+  "detail": "Candidate with id 999 not found",
+  "instance": "/api/applications"
+}

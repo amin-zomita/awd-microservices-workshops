@@ -1,0 +1,18 @@
+# Workshop 4 - job-service arrêté (Ctrl+C à 17:49:04), appels GET /api/candidates/jobs sur candidat
+# Toutes les réponses sont HTTP 503 (ProblemDetail "The job service is unavailable, please try again later").
+# status -1  : RetryableException, connexion refusée (l'instance est encore dans le cache du registre / LoadBalancer)
+# status 503 : plus aucune instance "job" connue -> le LoadBalancer répond 503 (FeignException.ServiceUnavailable)
+#
+2026-12-02T17:49:10.709+01:00  WARN 12228 --- [candidat] [nio-8081-exec-4] c.a.c.e.RemoteServiceExceptionHandler    : Appel au microservice job en échec (status -1) : Connection refused: getsockopt executing GET http://job/api/jobs
+2026-12-02T17:49:13.349+01:00  WARN 12228 --- [candidat] [nio-8081-exec-5] c.a.c.e.RemoteServiceExceptionHandler    : Appel au microservice job en échec (status -1) : Connection refused: getsockopt executing GET http://job/api/jobs
+2026-12-02T17:49:15.990+01:00  WARN 12228 --- [candidat] [nio-8081-exec-6] c.a.c.e.RemoteServiceExceptionHandler    : Appel au microservice job en échec (status -1) : Connection refused: getsockopt executing GET http://job/api/jobs/2
+2026-12-02T17:49:27.573+01:00  WARN 12228 --- [candidat] [nio-8081-exec-8] c.a.c.e.RemoteServiceExceptionHandler    : Appel au microservice job en échec (status -1) : Connection refused: getsockopt executing GET http://job/api/jobs
+2026-12-02T17:49:36.946+01:00  WARN 12228 --- [candidat] [nio-8081-exec-9] c.a.c.e.RemoteServiceExceptionHandler    : Appel au microservice job en échec (status -1) : Connection refused: getsockopt executing GET http://job/api/jobs
+2026-12-02T17:49:44.372+01:00  WARN 12228 --- [candidat] [io-8081-exec-10] c.a.c.e.RemoteServiceExceptionHandler    : Appel au microservice job en échec (status -1) : Connection refused: getsockopt executing GET http://job/api/jobs
+2026-12-02T17:49:51.763+01:00  WARN 12228 --- [candidat] [nio-8081-exec-2] c.a.c.e.RemoteServiceExceptionHandler    : Appel au microservice job en échec (status -1) : Connection refused: getsockopt executing GET http://job/api/jobs
+2026-12-02T17:49:59.162+01:00  WARN 12228 --- [candidat] [nio-8081-exec-3] c.a.c.e.RemoteServiceExceptionHandler    : Appel au microservice job en échec (status -1) : Connection refused: getsockopt executing GET http://job/api/jobs
+2026-12-02T17:50:06.546+01:00  WARN 12228 --- [candidat] [nio-8081-exec-1] c.a.c.e.RemoteServiceExceptionHandler    : Appel au microservice job en échec (status -1) : Connection refused: getsockopt executing GET http://job/api/jobs
+2026-12-02T17:50:13.898+01:00  WARN 12228 --- [candidat] [nio-8081-exec-4] c.a.c.e.RemoteServiceExceptionHandler    : Appel au microservice job en échec (status -1) : Connection refused: getsockopt executing GET http://job/api/jobs
+2026-12-02T17:50:21.301+01:00  WARN 12228 --- [candidat] [nio-8081-exec-6] c.a.c.e.RemoteServiceExceptionHandler    : Appel au microservice job en échec (status -1) : Connection refused: getsockopt executing GET http://job/api/jobs
+2026-12-02T17:50:26.683+01:00  WARN 12228 --- [candidat] [nio-8081-exec-7] c.a.c.e.RemoteServiceExceptionHandler    : Appel au microservice job en échec (status 503) : [503] during [GET] to [http://job/api/jobs] [JobClient#findAll()]: [Load balancer does not contain an instance for the service job]
+2026-12-02T17:50:32.000+01:00  WARN 12228 --- [candidat] [nio-8081-exec-8] c.a.c.e.RemoteServiceExceptionHandler    : Appel au microservice job en échec (status 503) : [503] during [GET] to [http://job/api/jobs] [JobClient#findAll()]: [Load balancer does not contain an instance for the service job]

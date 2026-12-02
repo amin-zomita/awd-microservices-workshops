@@ -58,3 +58,43 @@ Invoke-RestMethod -Method Post -Uri http://localhost:8081/actuator/loggers/com.a
 Invoke-RestMethod -Method Post -Uri http://localhost:8081/actuator/loggers/com.awd.candidat `
   -ContentType "application/json" -Body '{"configuredLevel":"INFO"}'
 ```
+
+## Workshop 4 — OpenFeign (appels vers le microservice job)
+
+Candidat appelle job par un **client Feign** : `client/JobClient`, annoté
+`@FeignClient(name = "job")` **sans url**, activé par `@EnableFeignClients` sur la
+classe main. Le nom `job` est résolu par Eureka, puis Spring Cloud LoadBalancer
+choisit l'instance. Les jobs reçus sont des `dto/JobDTO` (`id`, `name`,
+`description`, `available`, `date`) : ils ne sont jamais persistés ici, et il n'y a
+aucun repository Job.
+
+| Méthode | URL | Rôle | Codes |
+|---|---|---|---|
+| GET | `/api/candidates/jobs` | Liste des jobs (lue dans job) | 200, 503 |
+| GET | `/api/candidates/jobs/{id}` | Un job | 200, 404, 503 |
+| POST | `/api/candidates/{id}/favorite-jobs/{jobId}` | Ajoute un favori (le job est vérifié dans job **avant** l'enregistrement), sans corps | 200 `Job saved as favorite successfully.`, 404 `Job not found with ID: ...` ou candidat absent, 503 |
+| GET | `/api/candidates/{id}/favorite-jobs` | Favoris du candidat avec leurs détails (relus dans job) | 200, 404, 503 |
+
+- Les favoris sont un `@ElementCollection Set<Long> favoriteJobs` de `Candidate`,
+  stocké dans la table H2 `candidate_favorite_jobs (candidate_id, job_id)`. Le `Set`
+  évite les doublons.
+- Un favori supprimé entre-temps dans job (404) est **ignoré** par
+  `GET .../favorite-jobs`, avec un warning dans les logs.
+- **Job arrêté ou injoignable** : `RemoteServiceExceptionHandler` renvoie un
+  **503** `The job service is unavailable, please try again later` au lieu d'une 500.
+  Cela couvre la connexion refusée (`RetryableException`), l'absence d'instance
+  dans Eureka (503 du LoadBalancer) et les erreurs 5xx.
+- Pas de conflit de chemins : `/jobs` est un segment littéral, que Spring MVC
+  préfère toujours à `/{id}`. `/instance` est dans `InstanceController`.
+- **Attention :** H2 est en mémoire et propre à chaque instance. Avec 8081 et 8091
+  derrière la Gateway, un favori n'existe que dans l'instance qui a reçu le POST
+  (voir `docs/verification/w4-h2-par-instance.txt`).
+- Tests : `CandidatJobFeignTest` remplace le client Feign par un `@MockitoBean`.
+  Il couvre la liste, le détail, le 404, l'ajout et la liste des favoris, le favori
+  supprimé et le 503.
+
+```powershell
+curl http://localhost:8081/api/candidates/jobs
+curl -X POST http://localhost:8081/api/candidates/1/favorite-jobs/2
+curl http://localhost:8081/api/candidates/1/favorite-jobs
+```

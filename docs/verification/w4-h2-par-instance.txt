@@ -1,0 +1,15 @@
+# Workshop 4 - favoris et H2 en mémoire : une base par instance de candidat
+# Instances candidat : 8081 et 8091 (Round Robin via la gateway http://localhost:8090)
+
+POST http://localhost:8090/api/candidates/2/favorite-jobs/3 -> HTTP/1.1 200 OK : Job saved as favorite successfully.
+   (logs Hibernate "insert into candidate_favorite_jobs" : instance 8081 = 3 au total, dont les 2 favoris
+    du candidat 1 enregistrés plus tôt + celui-ci ; instance 8091 = 0 -> le POST a été traité par 8081)
+
+4 x GET http://localhost:8090/api/candidates/2/favorite-jobs  (nombre de favoris, ids)
+GET 1 -> 0 []
+GET 2 -> 1 [3]
+GET 3 -> 0 []
+GET 4 -> 1 [3]
+
+Explication : chaque instance de candidat a sa propre base H2 en mémoire ; le favori n'est enregistré que dans l'instance qui a reçu le POST.
+Le Round Robin alterne les GET entre les deux instances : on obtient tour à tour la liste pleine puis vide (service "stateful" non partagé ; il faudrait une base commune, ex. MySQL, pour plusieurs instances).

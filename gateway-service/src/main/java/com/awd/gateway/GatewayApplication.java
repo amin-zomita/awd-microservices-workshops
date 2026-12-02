@@ -5,7 +5,7 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.cloud.client.discovery.EnableDiscoveryClient;
 
 /**
- * API Gateway (port 8080) : point d'entrée unique vers les microservices.
+ * API Gateway (port 8090) : point d'entrée unique vers les microservices.
  * <p>
  * {@code @EnableDiscoveryClient} remplace {@code @EnableEurekaClient} de l'énoncé
  * (annotation supprimée de Spring Cloud). Les routes sont définies selon le profil :

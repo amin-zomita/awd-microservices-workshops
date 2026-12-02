@@ -1,0 +1,7 @@
+{
+  "type": "about:blank",
+  "title": "Service unavailable",
+  "status": 503,
+  "detail": "The job service is unavailable, please try again later",
+  "instance": "/api/candidates/jobs"
+}

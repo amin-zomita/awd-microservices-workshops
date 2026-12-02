@@ -1,9 +1,10 @@
-# Architecture Web Distribuée — Ateliers Eureka, Actuator et API Gateway
+# Architecture Web Distribuée — Ateliers Eureka, Actuator, API Gateway et OpenFeign
 
 Plateforme de recrutement découpée en **7 microservices indépendants** :
 un registre de découverte **Eureka**, une **API Gateway** (point d'entrée unique)
 et cinq services métier écrits en **Spring Boot**, **Node.js** et **Python**.
-Tous s'enregistrent dans Eureka et sont supervisés (atelier Actuator).
+Tous s'enregistrent dans Eureka et sont supervisés (atelier Actuator) ; candidat et
+candidature appellent les autres services en REST synchrone avec OpenFeign.
 
 ## Membres de l'équipe
 
@@ -17,16 +18,15 @@ Tous s'enregistrent dans Eureka et sont supervisés (atelier Actuator).
 | Service | Technologie | Port | Nom Eureka | Base de données |
 |---|---|---|---|---|
 | `eureka-server` | Spring Boot 3.5.6 + Spring Cloud Netflix Eureka Server | 8761 | — (serveur) | — |
-| `gateway-service` | Spring Boot 3.5.6 + Spring Cloud Gateway Server WebFlux | 8080 (*) | `GATEWAY` | — |
-| `candidat-service` | Spring Boot 3.5.6 + Actuator | 8081 | `CANDIDAT` | H2 en mémoire (`candidat_db`) |
+| `gateway-service` | Spring Boot 3.5.6 + Spring Cloud Gateway Server WebFlux | 8090 (*) | `GATEWAY` | — |
+| `candidat-service` | Spring Boot 3.5.6 + Actuator + OpenFeign (→ job) | 8081 | `CANDIDAT` | H2 en mémoire (`candidat_db`) |
 | `job-service` | Spring Boot 3.5.6 + Actuator | 8082 | `JOB` | MySQL `awd_job_db` |
-| `candidature-service` | Spring Boot 3.5.6 + Actuator | 8085 | `CANDIDATURE` | MySQL `awd_candidature_db` |
+| `candidature-service` | Spring Boot 3.5.6 + Actuator + OpenFeign (→ candidat, job) | 8085 | `CANDIDATURE` | MySQL `awd_candidature_db` |
 | `meeting-service` | Node.js / Express 5 + eureka-js-client | 8083 | `MEETING` | — |
 | `notification-service` | Python 3.14 / FastAPI + py-eureka-client 0.13.3 | 8084 | `NOTIFICATION` | — |
 
-(*) Le port 8085 de l'énoncé est déjà pris par candidature-service. Sur le poste de
-test, le 8080 est occupé par le listener Oracle (`TNSLSNR.EXE`) : la Gateway y a
-été lancée avec `--server.port=8090`.
+(*) Le port 8085 de l'énoncé est déjà pris par candidature-service, et le 8080 par
+le listener Oracle (`TNSLSNR.EXE`) du poste : la Gateway écoute donc sur 8090.
 
 ## Architecture
 
@@ -39,7 +39,7 @@ séparément ; ils ne se connaissent que par leur **nom logique** dans Eureka.
                           client HTTP
                               |
                    +----------v-----------+   lb://nom  -> instances lues dans Eureka
-                   |   GATEWAY :8080      |   Round Robin (Random pour candidat en option)
+                   |   GATEWAY :8090      |   Round Robin (Random pour candidat en option)
                    +----------+-----------+
                               | routes /api/candidates, /api/jobs, /api/applications...
                               v  (vers les services ci-dessous)
@@ -113,8 +113,7 @@ Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
 
 6. **gateway-service**
    ```powershell
-   cd gateway-service; .\mvnw spring-boot:run                                    # port 8080, routes dynamiques
-   .\mvnw spring-boot:run "-Dspring-boot.run.arguments=--server.port=8090"        # si 8080 est occupé
+   cd gateway-service; .\mvnw spring-boot:run                                    # port 8090, routes dynamiques
    ```
    Profils et options : voir [`gateway-service/README.md`](gateway-service/README.md).
 
@@ -278,7 +277,7 @@ Projet indépendant `gateway-service` (détails dans son
 [README](gateway-service/README.md)). Écarts avec l'énoncé, imposés par les versions :
 `spring-cloud-starter-gateway-server-webflux` (l'ancien `spring-cloud-starter-gateway`
 est déprécié), préfixe `spring.cloud.gateway.server.webflux.routes[...]`,
-`@EnableDiscoveryClient` (`@EnableEurekaClient` n'existe plus) et port 8080.
+`@EnableDiscoveryClient` (`@EnableEurekaClient` n'existe plus) et port 8090 (8085 et 8080 déjà pris).
 
 ### Routes et modes de configuration
 
@@ -409,6 +408,116 @@ Tests effectués le 2 décembre 2026, Gateway lancée sur le port 8090 :
 | Profil `static` | 5 routes `http://localhost:*`, `/api/jobs` → 200 | `w3-static-*.json` |
 | Profil `java-routes` | 5 routes `lb://`, `/api/applications` → 200, alternance 8081/8091 | `w3-java-routes-*.json` |
 | Eureka | GATEWAY + 7 instances UP (candidat ×2, job ×2, candidature, meeting, notification) | `w3-eureka-apps.json` |
+
+---
+
+## Workshop 4 — OpenFeign
+
+### Synchrone ou asynchrone
+
+| Mode | Principe | Usage typique |
+|---|---|---|
+| **Synchrone** (HTTP/REST, ici OpenFeign) | L'appelant attend la réponse avant de continuer | Lecture en temps réel, vérification avant d'agir : candidat lit les jobs, candidature vérifie le candidat et le job |
+| **Asynchrone** (messages : RabbitMQ, Kafka...) | L'appelant publie un message et continue sans attendre | Traitements découplés : e-mails, notifications, tâches planifiées |
+
+Le synchrone est simple et donne une réponse immédiate, mais il **couple les
+services dans le temps** : si job est arrêté, l'appel échoue (d'où les réponses 503
+ci-dessous).
+
+### Principe de Feign
+
+Feign est un **client HTTP déclaratif**. On écrit une interface Java annotée
+(`@FeignClient`, `@GetMapping`, `@PathVariable`) et `@EnableFeignClients` génère
+l'implémentation au démarrage. L'appel `jobClient.findById(3)` devient alors
+`GET http://<instance job>/api/jobs/3`, et le JSON reçu est converti en `JobDTO`.
+Une réponse 404 lève `FeignException.NotFound`, une connexion refusée lève
+`RetryableException`.
+
+### Pourquoi `@FeignClient(name = "job")` sans `url`
+
+L'énoncé utilise `url = "http://localhost:8082"`, une adresse figée comme la route
+statique du Workshop 3. Nous utilisons l'évolution qu'il cite : **sans url**, `job`
+est le nom Eureka du service. Spring Cloud LoadBalancer choisit l'une de ses
+instances (Round Robin), comme `lb://job` dans la Gateway. Aucun port n'est donc
+codé en dur, et une 2e instance (8092) est utilisée sans rien changer. La
+contrepartie est la dépendance à Eureka : au démarrage, il faut attendre
+**~30 s** que le registre soit récupéré.
+
+### Endpoints ajoutés
+
+| Service | Méthode | URL | Appel Feign |
+|---|---|---|---|
+| candidat | GET | `/api/candidates/jobs` | `JobClient.findAll()` → `GET /api/jobs` |
+| candidat | GET | `/api/candidates/jobs/{id}` | `JobClient.findById(id)` → `GET /api/jobs/{id}` |
+| candidat | POST | `/api/candidates/{id}/favorite-jobs/{jobId}` | vérifie le job, puis l'ajoute au `@ElementCollection Set<Long> favoriteJobs` |
+| candidat | GET | `/api/candidates/{id}/favorite-jobs` | un `findById` par favori |
+| candidature | POST | `/api/applications` (existant) | `CandidateClient.findById` + `JobClient.findById` avant l'enregistrement |
+
+Les chemins `/jobs...` n'entrent pas en conflit avec `/{id}`, car Spring MVC
+préfère toujours un segment littéral à une variable. Via la Gateway, ces URL
+passent par la route `candidat` (`/api/candidates/**`), sans configuration
+supplémentaire.
+
+### Gestion des erreurs (404 / 409 / 503, sans Resilience4j)
+
+| Situation | candidat | candidature |
+|---|---|---|
+| Job inexistant (job répond 404) | `GET /jobs/{id}` → 404 ; `POST favori` → 404 `Job not found with ID: ...` (rien n'est enregistré) | 404 `Job with id ... not found` |
+| Candidat inexistant | 404 | 404 `Candidate with id ... not found` |
+| Job non disponible | (pas de règle : un job fermé peut rester en favori) | 409 `Job ... is not available` |
+| Favori supprimé ensuite dans job | ignoré dans `GET .../favorite-jobs`, warning dans les logs | — |
+| Service appelé arrêté ou injoignable | 503 `The job service is unavailable...` (`RemoteServiceExceptionHandler`) | 503 `The candidat/job service is unavailable...` (`ServiceUnavailableException`) |
+
+Deux variantes de panne ont été observées quand job est arrêté
+(`docs/verification/w4-job-arrete-logs.txt`). D'abord **status -1**, une connexion
+refusée, tant que l'instance reste dans le cache du registre et du LoadBalancer
+(~75 s). Ensuite **status 503**, « Load balancer does not contain an instance for
+the service job ». Dans les deux cas, la réponse au client est **503**, et non 500.
+
+### Extension à candidature (TODO du Workshop 1 levé)
+
+`ApplicationService.create` vérifie désormais, dans l'ordre : le candidat existe,
+le job existe, le job est disponible, le candidat n'a pas déjà postulé. Ensuite
+seulement, il enregistre la candidature. Le commentaire « À compléter à la séance
+OpenFeign » a été supprimé.
+
+### Observation : H2 en mémoire = une base par instance
+
+Avec deux instances de candidat (8081, 8091) derrière la Gateway, un favori ajouté
+par `POST :8090/api/candidates/2/favorite-jobs/3` n'est écrit **que dans l'instance
+qui a reçu la requête** (8081). Quatre `GET :8090/api/candidates/2/favorite-jobs`
+donnent **0, 1, 0, 1** favoris. Le Round Robin alterne entre l'instance qui a le
+favori et celle qui ne l'a pas (`docs/verification/w4-h2-par-instance.txt`). Un
+service avec état ne peut monter en charge que si ses instances partagent leurs
+données, par exemple via une base MySQL commune comme job et candidature.
+
+### Vérifications Workshop 4
+
+Tests du 2 décembre 2026. MySQL (XAMPP), eureka, job 8082, candidat 8081,
+candidature 8085, gateway 8090. Données de job : 3 catégories, 5 jobs, dont le
+job 4 « Data Engineer » avec `available=false`.
+
+| Vérification | Résultat | Fichier (`docs/verification/`) |
+|---|---|---|
+| `mvn test` candidat | 15/15 OK (dont 9 tests Feign mockés) | — |
+| `mvn test` candidature | 10/10 OK (404 candidat, 404 job, 409 indisponible, 503) | — |
+| `mvn test` job / `mvnw package` gateway | 5/5 OK / OK (1 test) | — |
+| `GET /api/candidates/jobs` sur 8081 et via la gateway 8090 | 200, 5 jobs | `w4-candidat-jobs-direct.json`, `w4-candidat-jobs-gateway.json` |
+| `GET /api/candidates/jobs/1` sur 8081 et via la gateway | 200, « Java Spring Boot Developer » | `w4-candidat-job-1-*.json` |
+| `GET /api/candidates/jobs/9999` | 404 `Job with id 9999 not found` | `w4-candidat-job-9999.json` |
+| `POST /api/candidates/1/favorite-jobs/1` puis `/4` | 200 `Job saved as favorite successfully.` | `w4-favori-post-job-*.json` |
+| `GET /api/candidates/1/favorite-jobs` | 200 : jobs 1 (disponible) et 4 (non disponible) | `w4-favoris-candidat-1*.json` |
+| `POST /api/candidates/1/favorite-jobs/9999` | 404 `Job not found with ID: 9999` | `w4-favori-post-job-9999.json` |
+| Candidature valide (candidat 4, job 1, via la gateway) | 201 (id 7) | `w4-candidature-valide.json` |
+| Candidature, candidat 999 / job 9999 | 404 / 404 | `w4-candidature-*-inexistant.json` |
+| Candidature, job 4 non disponible | 409 `Job 4 is not available` | `w4-candidature-job-indisponible.json` |
+| Job arrêté : `GET /api/candidates/jobs` (8081 et gateway), POST favori, POST candidature | 503 partout | `w4-job-arrete-*.json`, `w4-job-arrete-logs.txt` |
+| Job redémarré | `GET /api/candidates/jobs` de nouveau 200 | `w4-job-redemarre-candidat-jobs.json` |
+| 2 instances candidat, favoris via la gateway | 0, 1, 0, 1 favoris (alternance) | `w4-h2-par-instance.txt` |
+| Eureka | candidat ×2, job, candidature, gateway UP | `w4-eureka-apps.json` |
+
+Les réponses texte de candidat (`Job saved as favorite...`, `Job not found with ID...`)
+sont enregistrées telles quelles dans les fichiers `.json` correspondants.
 
 ---
 
