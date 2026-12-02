@@ -1,10 +1,11 @@
-# Architecture Web Distribuée — Ateliers Eureka, Actuator, API Gateway et OpenFeign
+# Architecture Web Distribuée — Ateliers Eureka, Actuator, API Gateway, OpenFeign et RabbitMQ
 
 Plateforme de recrutement découpée en **7 microservices indépendants** :
 un registre de découverte **Eureka**, une **API Gateway** (point d'entrée unique)
 et cinq services métier écrits en **Spring Boot**, **Node.js** et **Python**.
 Tous s'enregistrent dans Eureka et sont supervisés (atelier Actuator) ; candidat et
-candidature appellent les autres services en REST synchrone avec OpenFeign.
+candidature appellent les autres services en REST synchrone avec OpenFeign, et job
+notifie candidat de façon asynchrone via RabbitMQ.
 
 ## Membres de l'équipe
 
@@ -19,11 +20,12 @@ candidature appellent les autres services en REST synchrone avec OpenFeign.
 |---|---|---|---|---|
 | `eureka-server` | Spring Boot 3.5.6 + Spring Cloud Netflix Eureka Server | 8761 | — (serveur) | — |
 | `gateway-service` | Spring Boot 3.5.6 + Spring Cloud Gateway Server WebFlux | 8090 (*) | `GATEWAY` | — |
-| `candidat-service` | Spring Boot 3.5.6 + Actuator + OpenFeign (→ job) | 8081 | `CANDIDAT` | H2 en mémoire (`candidat_db`) |
-| `job-service` | Spring Boot 3.5.6 + Actuator | 8082 | `JOB` | MySQL `awd_job_db` |
+| `candidat-service` | Spring Boot 3.5.6 + Actuator + OpenFeign (→ job) + AMQP (consommateur `jobQueue`) | 8081 | `CANDIDAT` | H2 en mémoire (`candidat_db`) |
+| `job-service` | Spring Boot 3.5.6 + Actuator + AMQP (producteur `jobQueue`) | 8082 | `JOB` | MySQL `awd_job_db` |
 | `candidature-service` | Spring Boot 3.5.6 + Actuator + OpenFeign (→ candidat, job) | 8085 | `CANDIDATURE` | MySQL `awd_candidature_db` |
 | `meeting-service` | Node.js / Express 5 + eureka-js-client | 8083 | `MEETING` | — |
 | `notification-service` | Python 3.14 / FastAPI + py-eureka-client 0.13.3 | 8084 | `NOTIFICATION` | — |
+| RabbitMQ (broker, service Windows) | RabbitMQ 4.4.1 / Erlang 28 | 5672 (AMQP), 15672 (interface web, `guest`/`guest`) | — | queue durable `jobQueue` |
 
 (*) Le port 8085 de l'énoncé est déjà pris par candidature-service, et le 8080 par
 le listener Oracle (`TNSLSNR.EXE`) du poste : la Gateway écoute donc sur 8090.
@@ -67,7 +69,7 @@ séparément ; ils ne se connaissent que par leur **nom logique** dans Eureka.
 
 ## Démarrage
 
-Ordre : **MySQL → eureka-server → services Spring → meeting → notification → gateway**,
+Ordre : **MySQL → RabbitMQ → eureka-server → services Spring (candidat avant job) → meeting → notification → gateway**,
 chaque service dans son propre terminal PowerShell.
 
 Si PowerShell refuse d'exécuter les scripts (`npm`, `Activate.ps1`), une seule fois :
@@ -80,6 +82,8 @@ Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
    Optionnel : importer `job-service/database/awd_job_db.sql` et
    `candidature-service/database/awd_candidature_db.sql` (sinon les bases sont
    créées vides automatiquement).
+   **RabbitMQ** : le service Windows doit tourner (vérifier http://localhost:15672,
+   `guest`/`guest`) ; candidat déclare `jobQueue`, il démarre donc avant job.
 2. **eureka-server**
    ```powershell
    cd eureka-server; mvn spring-boot:run
@@ -518,6 +522,120 @@ job 4 « Data Engineer » avec `available=false`.
 
 Les réponses texte de candidat (`Job saved as favorite...`, `Job not found with ID...`)
 sont enregistrées telles quelles dans les fichiers `.json` correspondants.
+
+---
+
+## Workshop 5 — RabbitMQ
+
+Quand une offre est créée et enregistrée dans MySQL, **job** publie un message texte
+`Nouvelle offre disponible : <nom>` dans la queue **`jobQueue`**. **candidat**
+consomme ce message et affiche une notification dans sa console. Il n'y a aucun
+appel REST entre les deux services pour ce scénario.
+
+RabbitMQ 4.4.1 (Erlang 28) tourne comme service Windows. AMQP est sur `localhost:5672`,
+l'interface web sur http://localhost:15672 (`guest` / `guest`).
+
+### Synchrone (Workshop 4) ou asynchrone (Workshop 5)
+
+| | OpenFeign (W4) | RabbitMQ (W5) |
+|---|---|---|
+| Mode | Synchrone : l'appelant attend la réponse | Asynchrone : le producteur publie et continue |
+| Couplage | Le service appelé doit être UP (sinon 503) | Le consommateur peut être arrêté : les messages attendent dans la queue |
+| Retour | Réponse immédiate (données, 404, 409...) | Pas de réponse : notification « fire and forget » |
+| Exemple | candidat lit les jobs ; candidature vérifie le candidat et le job | job annonce une nouvelle offre à candidat |
+
+### Producteur, queue, consommateur
+
+```
+POST /api/jobs ─► JobService.create() ─► MySQL (save)
+                        │
+                        └─► JobProducer.envoyerNotification()      [job-service, producteur]
+                               rabbitTemplate.convertAndSend("jobQueue", message)
+                                        │  exchange par défaut ("")
+                                        ▼
+                               ┌──────────────────┐
+                               │ jobQueue durable │   [RabbitMQ :5672]
+                               └────────┬─────────┘
+                                        ▼
+                               JobConsumer.recevoirNotification()   [candidat-service, consommateur]
+                               @RabbitListener(queues = "jobQueue") ─► console
+```
+
+- **Producteur** (`job-service/.../producer/JobProducer`) : utilise le `RabbitTemplate`
+  configuré par Spring Boot. `JobService.create()` l'appelle **après**
+  `jobRepository.save(...)`, avec le nom enregistré.
+- **Exchange par défaut** : `convertAndSend("jobQueue", msg)` publie sur l'exchange
+  sans nom `""`. Tout message y est routé vers la queue dont le nom égale la clé de
+  routage. Aucun exchange ni binding n'est à déclarer.
+- **Queue** (`candidat-service/.../config/RabbitMQConfig`) : `new Queue("jobQueue", true)`,
+  une queue durable déclarée par **candidat**. Elle survit au redémarrage du broker.
+  Elle existe encore après l'arrêt de tous les services.
+- **Consommateur** (`candidat-service/.../consumer/JobConsumer`) :
+  `@RabbitListener(queues = RabbitMQConfig.JOB_QUEUE)` affiche le bloc
+  `NOUVELLE NOTIFICATION`. Nous y avons ajouté le port de l'instance qui reçoit
+  le message.
+- **Non atomique** : `create()` est `@Transactional` et le message part **avant** le
+  commit MySQL. Un rollback après l'envoi laisserait une notification pour un job
+  non enregistré (le pattern outbox n'est pas traité dans cet atelier). Si RabbitMQ
+  est arrêté, `convertAndSend` lève une exception : la création du job échoue
+  (rollback, erreur 500).
+
+### Ordre de démarrage
+
+**MySQL → RabbitMQ (service Windows) → eureka-server → candidat** (il déclare
+`jobQueue`) **→ job → gateway**. Si job publie alors que `jobQueue` n'existe pas
+encore, l'exchange par défaut ne trouve aucune queue. Le message est perdu, sans
+erreur côté producteur.
+
+### Mesures (2 décembre 2026)
+
+1. **Notification simple.** `POST :8090/api/jobs` « Développeur Java » via la Gateway
+   donne 201.
+   - Console job : `Notification envoyée à RabbitMQ : Nouvelle offre disponible : Développeur Java`.
+   - Console candidat : bloc `NOUVELLE NOTIFICATION` (`w5-notification.txt`).
+   - Avant le test, `jobQueue` avait `consumers = 1` et `messages_ready = 0` (`w5-queue-avant.json`).
+2. **Consommateur arrêté.** On arrête candidat (Ctrl+C), puis on crée 2 jobs :
+   **`messages_ready = 2`, `consumers = 0`** (`w5-queue-candidat-arrete.json`).
+   On redémarre candidat : les 2 notifications s'affichent dès la connexion du
+   listener, puis **`messages_ready = 0`, `consumers = 1`**
+   (`w5-queue-apres-redemarrage.json`). La queue a servi de tampon : aucune
+   notification n'est perdue.
+3. **Deux instances = consommateurs concurrents.** Avec candidat 8081 et 8091
+   (`consumers = 2`), 4 jobs créés sont reçus par **8081, 8091, 8081, 8091**. RabbitMQ
+   répartit les messages à tour de rôle et **chaque message n'est livré qu'une
+   fois**. Il ne diffuse pas à toutes les instances. Pour que toutes reçoivent
+   chaque message, il faudrait un exchange `fanout` avec une queue par instance
+   (`w5-deux-consommateurs.txt`).
+
+### Conséquence sur Actuator et Eureka
+
+Le starter AMQP ajoute un indicateur de santé **`rabbit`** à `/actuator/health` de
+job et de candidat. Relevé : `"rabbit": {"status": "UP", "details": {"version": "4.4.1"}}`
+(`w5-health-job.json`, `w5-health-candidat.json`).
+
+Si RabbitMQ s'arrête, `rabbit` passe à **DOWN**, donc le statut global aussi (HTTP 503).
+Comme `eureka.client.healthcheck.enabled=true`, l'instance passe **DOWN dans Eureka**
+au heartbeat suivant. La Gateway et les clients Feign ne l'utilisent plus, même pour
+les endpoints REST qui n'ont pas besoin de RabbitMQ. C'est le même mécanisme que la
+panne MySQL de l'atelier Actuator. Nous ne l'avons pas déclenché : arrêter le service
+Windows RabbitMQ demande les droits administrateur. Si ce comportement est
+indésirable, on peut sortir `rabbit` du statut global, par exemple avec
+`management.health.rabbit.enabled=false` ou un groupe de santé dédié.
+
+### Tests
+
+- **job** : `JobProducer` est remplacé par un `@MockitoBean`. Deux tests :
+  - `createPublishesNotification` vérifie que `create()` appelle
+    `envoyerNotification("Nouvelle offre disponible : Java Dev")` ;
+  - `invalidJobPublishesNothing` vérifie qu'aucun message ne part en cas de 400 ou 404.
+- **candidat** : `src/test/resources/config/application.properties` contient
+  `spring.rabbitmq.listener.simple.auto-startup=false`. Le listener ne démarre pas
+  et ne vole pas les vrais messages de `jobQueue`. `JobConsumerTest` teste
+  l'affichage.
+- Tous les tests passent **avec RabbitMQ volontairement injoignable**
+  (`-DargLine=-Dspring.rabbitmq.port=5999`) : job 7/7, candidat 16/16,
+  candidature 10/10, gateway 1/1. L'indicateur `rabbit` n'est pas appelé par les
+  tests : il n'a donc pas été désactivé.
 
 ---
 

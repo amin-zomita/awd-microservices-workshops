@@ -1,0 +1,41 @@
+# Workshop 5 - consommateurs concurrents : 2 instances de candidat sur la même queue jobQueue
+# API RabbitMQ avant le test : jobQueue consumers = 2 (candidat 8081 et candidat 8091)
+# 4 jobs créés via la gateway (POST http://localhost:8090/api/jobs, HTTP 201 x4)
+
+Message                                          | reçu par 8081 | reçu par 8091
+Nouvelle offre disponible : Offre concurrente 1   | 1             | 0
+Nouvelle offre disponible : Offre concurrente 2   | 0             | 1
+Nouvelle offre disponible : Offre concurrente 3   | 1             | 0
+Nouvelle offre disponible : Offre concurrente 4   | 0             | 1
+
+Résultat : 8081, 8091, 8081, 8091 -> RabbitMQ répartit les messages à tour de rôle entre les
+consommateurs ; chaque message est livré une seule fois (pas de diffusion à toutes les instances).
+Après le test : messages_ready = 0, consumers = 2 (w5-queue-deux-consommateurs.json).
+
+--- Console candidat 8081 ---
+===========================
+   NOUVELLE NOTIFICATION   
+===========================
+Nouvelle offre disponible : Offre concurrente 1
+(reçue par l'instance candidat :8081)
+===========================
+===========================
+   NOUVELLE NOTIFICATION   
+===========================
+Nouvelle offre disponible : Offre concurrente 3
+(reçue par l'instance candidat :8081)
+===========================
+
+--- Console candidat 8091 ---
+===========================
+   NOUVELLE NOTIFICATION   
+===========================
+Nouvelle offre disponible : Offre concurrente 2
+(reçue par l'instance candidat :8091)
+===========================
+===========================
+   NOUVELLE NOTIFICATION   
+===========================
+Nouvelle offre disponible : Offre concurrente 4
+(reçue par l'instance candidat :8091)
+===========================

@@ -1,5 +1,6 @@
 package com.awd.job;
 
+import com.awd.job.producer.JobProducer;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -7,8 +8,13 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.annotation.DirtiesContext;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -22,6 +28,10 @@ class JobServiceIntegrationTest {
 
     @Autowired
     private ObjectMapper mapper;
+
+    // Producteur RabbitMQ remplacé par un mock : les tests ne dépendent pas du broker
+    @MockitoBean
+    private JobProducer jobProducer;
 
     private long postAndGetId(String url, String body) throws Exception {
         String json = mvc.perform(post(url).contentType(MediaType.APPLICATION_JSON).content(body))
@@ -71,6 +81,29 @@ class JobServiceIntegrationTest {
         long cat = category("Dev");
         job("Java Dev", true, cat);
         mvc.perform(delete("/api/categories/" + cat)).andExpect(status().isConflict());
+    }
+
+    @Test
+    void createPublishesNotification() throws Exception {
+        long cat = category("Software Development");
+        job("  Java Dev  ", true, cat);
+
+        // Message construit après la sauvegarde, avec le nom enregistré (espaces retirés par le mapper)
+        verify(jobProducer).envoyerNotification("Nouvelle offre disponible : Java Dev");
+        verifyNoMoreInteractions(jobProducer);
+    }
+
+    @Test
+    void invalidJobPublishesNothing() throws Exception {
+        long cat = category("Dev");
+        mvc.perform(post("/api/jobs").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"\",\"available\":true,\"date\":\"2026-09-01\",\"categoryId\":" + cat + "}"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(post("/api/jobs").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"X\",\"available\":true,\"date\":\"2026-09-01\",\"categoryId\":999}"))
+                .andExpect(status().isNotFound());
+
+        verify(jobProducer, never()).envoyerNotification(anyString());
     }
 
     @Test

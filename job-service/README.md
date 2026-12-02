@@ -44,3 +44,24 @@ l'instance passe DOWN dans Eureka (et n'est plus proposée aux clients).
 Arrêter MySQL dans XAMPP : après quelques secondes, `/actuator/health` renvoie
 `DOWN` (HTTP 503, composant `db` en erreur) et, au heartbeat suivant (~30 s),
 l'instance `JOB` passe DOWN dans Eureka. Au redémarrage de MySQL, elle repasse UP.
+
+## Workshop 5 — RabbitMQ (producteur)
+
+À chaque création d'offre (`POST /api/jobs`), `JobService.create()` enregistre le job
+dans MySQL. Ensuite, `producer/JobProducer` publie le texte
+`Nouvelle offre disponible : <nom>` dans la queue `jobQueue`, via l'exchange par
+défaut (`rabbitTemplate.convertAndSend("jobQueue", message)`). La console affiche
+`Notification envoyée à RabbitMQ : ...`.
+
+- Configuration : `spring-boot-starter-amqp`, et `spring.rabbitmq.host/port/username/password`
+  (`localhost:5672`, `guest`/`guest`) dans `application.properties`.
+- Il n'y a pas de RabbitMQConfig ici : la queue est déclarée par candidat-service, qu'il
+  faut démarrer **avant** job. Sinon le message n'est routé nulle part et il est perdu,
+  sans erreur.
+- L'envoi a lieu dans la transaction de `create()`, avant le commit MySQL : les deux ne
+  sont pas atomiques. Si RabbitMQ est arrêté, la création échoue (500, rollback).
+- Actuator : `/actuator/health` contient désormais le composant `rabbit`. Si RabbitMQ est
+  arrêté, il passe DOWN, et l'instance passe DOWN dans Eureka (healthcheck activé).
+- Tests : `JobProducer` est remplacé par un `@MockitoBean`. `createPublishesNotification`
+  vérifie le message envoyé, `invalidJobPublishesNothing` vérifie qu'aucun message ne part
+  en cas d'erreur.

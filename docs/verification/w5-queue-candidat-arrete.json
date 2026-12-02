@@ -1,0 +1,100 @@
+{
+  "consumer_details": [],
+  "arguments": {
+    "x-queue-type": "classic"
+  },
+  "auto_delete": false,
+  "consumer_capacity": 0,
+  "consumer_utilisation": 0,
+  "consumers": 0,
+  "deliveries": [],
+  "durable": true,
+  "effective_policy_definition": {},
+  "exclusive": false,
+  "exclusive_consumer_tag": null,
+  "garbage_collection": {
+    "fullsweep_after": 65535,
+    "max_heap_size": 0,
+    "min_bin_vheap_size": 46422,
+    "min_heap_size": 233,
+    "minor_gcs": 29
+  },
+  "head_message_timestamp": null,
+  "idle_since": "2026-12-02T18:11:38.373+01:00",
+  "incoming": [],
+  "internal": false,
+  "internal_owner": false,
+  "memory": 6472,
+  "message_bytes": 117,
+  "message_bytes_persistent": 117,
+  "message_bytes_ram": 61,
+  "message_bytes_ready": 117,
+  "message_bytes_unacknowledged": 0,
+  "message_stats": {
+    "ack": 1,
+    "ack_details": {
+      "rate": 0.0
+    },
+    "deliver": 1,
+    "deliver_details": {
+      "rate": 0.0
+    },
+    "deliver_get": 1,
+    "deliver_get_details": {
+      "rate": 0.0
+    },
+    "deliver_no_ack": 0,
+    "deliver_no_ack_details": {
+      "rate": 0.0
+    },
+    "get": 0,
+    "get_details": {
+      "rate": 0.0
+    },
+    "get_empty": 0,
+    "get_empty_details": {
+      "rate": 0.0
+    },
+    "get_no_ack": 0,
+    "get_no_ack_details": {
+      "rate": 0.0
+    },
+    "publish": 3,
+    "publish_details": {
+      "rate": 0.4
+    },
+    "redeliver": 0,
+    "redeliver_details": {
+      "rate": 0.0
+    }
+  },
+  "messages": 2,
+  "messages_details": {
+    "rate": 0.4
+  },
+  "messages_persistent": 2,
+  "messages_ram": 1,
+  "messages_ready": 2,
+  "messages_ready_details": {
+    "rate": 0.4
+  },
+  "messages_ready_ram": 1,
+  "messages_unacknowledged": 0,
+  "messages_unacknowledged_details": {
+    "rate": 0.0
+  },
+  "messages_unacknowledged_ram": 0,
+  "name": "jobQueue",
+  "node": "rabbit@DESKTOP-GL53AQM",
+  "operator_policy": null,
+  "policy": null,
+  "reductions": 15614,
+  "reductions_details": {
+    "rate": 373.0
+  },
+  "single_active_consumer_tag": null,
+  "state": "running",
+  "storage_version": 2,
+  "type": "classic",
+  "vhost": "/"
+}

@@ -1,0 +1,40 @@
+# Workshop 5 - notification RabbitMQ (job producteur -> jobQueue -> candidat consommateur)
+
+## 1. Création d'un job via la gateway
+POST http://localhost:8090/api/jobs  {"name":"Développeur Java",...,"categoryId":1}  -> HTTP 201 (job id 6)
+
+Console job-service :
+Notification envoyée à RabbitMQ : Nouvelle offre disponible : Développeur Java
+
+Console candidat-service (8081) :
+===========================
+   NOUVELLE NOTIFICATION   
+===========================
+Nouvelle offre disponible : Développeur Java
+(reçue par l'instance candidat :8081)
+===========================
+
+## 2. Test asynchrone : consommateur arrêté
+candidat 8081 arrêté (Ctrl+C) -> jobQueue : consumers = 0
+2 jobs créés via la gateway (HTTP 201 chacun), console job-service :
+Notification envoyée à RabbitMQ : Nouvelle offre disponible : Analyste DevOps (candidat arrete)
+Notification envoyée à RabbitMQ : Nouvelle offre disponible : Testeur QA (candidat arrete)
+-> API RabbitMQ : messages_ready = 2, consumers = 0 (w5-queue-candidat-arrete.json)
+
+candidat 8081 redémarré : les 2 messages en attente sont livrés dès la connexion du listener
+-> API RabbitMQ : messages_ready = 0, consumers = 1 (w5-queue-apres-redemarrage.json)
+
+Console candidat-service après redémarrage :
+===========================
+   NOUVELLE NOTIFICATION   
+===========================
+Nouvelle offre disponible : Analyste DevOps (candidat arrete)
+(reçue par l'instance candidat :8081)
+===========================
+===========================
+   NOUVELLE NOTIFICATION   
+===========================
+Nouvelle offre disponible : Testeur QA (candidat arrete)
+(reçue par l'instance candidat :8081)
+===========================
+2026-12-02T18:12:02.669+01:00  INFO 20160 --- [candidat] [           main] c.a.candidat.CandidatServiceApplication  : Started CandidatServiceApplication in 13.906 seconds (process running for 14.676)

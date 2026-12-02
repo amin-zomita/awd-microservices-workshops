@@ -1,0 +1,12 @@
+{
+  "id": 6,
+  "name": "Développeur Java",
+  "description": "Développement de microservices",
+  "available": true,
+  "date": "2026-11-16",
+  "category": {
+    "id": 1,
+    "name": "Software Development",
+    "description": "Backend, frontend and mobile development jobs"
+  }
+}

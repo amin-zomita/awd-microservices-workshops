@@ -98,3 +98,28 @@ curl http://localhost:8081/api/candidates/jobs
 curl -X POST http://localhost:8081/api/candidates/1/favorite-jobs/2
 curl http://localhost:8081/api/candidates/1/favorite-jobs
 ```
+
+## Workshop 5 — RabbitMQ (consommateur)
+
+- `config/RabbitMQConfig` déclare la queue durable `jobQueue` (`new Queue("jobQueue", true)`).
+- `consumer/JobConsumer` (`@RabbitListener(queues = "jobQueue")`) affiche chaque
+  notification publiée par job-service :
+
+```
+===========================
+   NOUVELLE NOTIFICATION
+===========================
+Nouvelle offre disponible : Développeur Java
+(reçue par l'instance candidat :8081)
+===========================
+```
+
+- Si candidat est arrêté, les messages attendent dans la queue (`messages_ready`).
+  Ils sont affichés au redémarrage.
+- Avec 2 instances (8081, 8091), les messages sont **répartis** entre elles : chacun
+  n'est reçu qu'une fois.
+- Configuration : `spring-boot-starter-amqp` et `spring.rabbitmq.*` (`localhost:5672`,
+  `guest`/`guest`). Le composant `rabbit` apparaît dans `/actuator/health`.
+- Tests : `src/test/resources/config/application.properties` désactive le démarrage du
+  listener (`spring.rabbitmq.listener.simple.auto-startup=false`), donc aucun broker
+  n'est nécessaire. `JobConsumerTest` vérifie l'affichage.

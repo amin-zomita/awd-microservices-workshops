@@ -16,7 +16,7 @@ Prérequis : serveur Eureka démarré sur http://localhost:8761 et MySQL (XAMPP)
 ```powershell
 mvn spring-boot:run
 # deuxième instance (autre terminal)
-mvn spring-boot:run "-Dspring-boot.run.arguments=--server.port=8091"
+mvn spring-boot:run "-Dspring-boot.run.arguments=--server.port=8095"
 ```
 
 - API : http://localhost:8085/api/applications
