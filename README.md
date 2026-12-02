@@ -7,7 +7,7 @@ supervisés (atelier Actuator).
 
 ## Membres de l'équipe
 
-- NOM Prénom
+- amin zomita
 - NOM Prénom
 - NOM Prénom
 - NOM Prénom
