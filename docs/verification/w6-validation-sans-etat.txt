@@ -1,0 +1,13 @@
+# Workshop 6 - validation sans etat : Keycloak arrete - 2026-12-08 06:46:37
+Jetons amine et gateway obtenus a 06:46:37 (validite 300 s).
+S0 Keycloak avant arret : GET :8089/realms/JobBoardKeycloack -> 200
+Keycloak arrete (processus 9040) a 06:46:41
+S1 Keycloak apres arret : GET :8089/realms/JobBoardKeycloack (attendu 000 = connexion refusee) -> 000
+S2 GET :8081/api/candidates jeton amine deja obtenu     (attendu 200) -> 200
+S3 GET :8090/api/candidates jeton gateway deja obtenu   (attendu 200) -> 200
+S4 GET :8090/api/jobs jeton amine deja obtenu           (attendu 200) -> 200
+S5 GET :8081/api/candidates jeton altere                (attendu 401) -> 401
+S6 GET :8081/api/candidates sans jeton                  (attendu 401) -> 401
+Conclusion : la signature est verifiee avec les cles publiques (JWKS) deja en cache ;
+Keycloak n'est pas contacte a chaque requete. Un nouveau jeton ne peut pas etre obtenu tant qu'il est arrete,
+et un jeton deja emis reste accepte jusqu'a son exp (pas de revocation immediate).

@@ -1,0 +1,31 @@
+{
+  "iss": "http://localhost:8089/realms/JobBoardKeycloack",
+  "azp": "gateway",
+  "typ": "Bearer",
+  "preferred_username": "service-account-gateway",
+  "scope": "email profile",
+  "iat": 1796708732,
+  "exp": 1796709032,
+  "resource_access": {
+    "candidat-service": {
+      "roles": [
+        "user"
+      ]
+    },
+    "account": {
+      "roles": [
+        "manage-account",
+        "manage-account-links",
+        "view-profile"
+      ]
+    }
+  },
+  "realm_access": {
+    "roles": [
+      "default-roles-jobboardkeycloack",
+      "offline_access",
+      "uma_authorization"
+    ]
+  },
+  "_duree_validite_s": 300
+}

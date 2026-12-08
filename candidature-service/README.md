@@ -60,3 +60,9 @@ Eureka (sans url) :
 Ces règles remplacent le TODO laissé au Workshop 1 dans `ApplicationService`. Les
 tests (`CandidatureServiceIntegrationTest`) remplacent les deux clients Feign par des
 `@MockitoBean` (candidat et job valides par défaut) et couvrent les cas 404, 409 et 503.
+
+## Sécurité (Workshop 6)
+
+candidature-service n'exige pas lui-même de jeton (il est protégé par la Gateway), mais il
+relaie l'en-tête `Authorization` reçu dans ses appels Feign (`config/FeignAuthInterceptor`).
+Un 401 ou 403 renvoyé par candidat ou job est renvoyé tel quel (et non converti en 503).

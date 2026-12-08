@@ -16,6 +16,7 @@ import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
@@ -27,12 +28,18 @@ import java.util.List;
 @Tag(name = "Candidates", description = "Manage candidates and link them to an address")
 public class CandidateController {
 
+    // Workshop 6 : autorisations par rôle Keycloak (client candidat-service), vérifiées avant l'appel
+    // de la méthode. Lecture : user ou admin. Écriture (POST/PUT/DELETE) : admin. Sinon 403.
+    static final String READ = "hasAnyRole('user','admin')";
+    static final String WRITE = "hasRole('admin')";
+
     private final CandidateService candidateService;
 
     public CandidateController(CandidateService candidateService) {
         this.candidateService = candidateService;
     }
 
+    @PreAuthorize(READ)
     @GetMapping
     @Operation(summary = "List all candidates")
     @ApiResponse(responseCode = "200", description = "List of candidates")
@@ -45,6 +52,7 @@ public class CandidateController {
     // segment littéral "jobs" à la variable {id}. /instance est dans InstanceController.
     // ---------------------------------------------------------------------------------
 
+    @PreAuthorize(READ)
     @GetMapping("/jobs")
     @Operation(summary = "List the jobs of the job microservice (OpenFeign)")
     @ApiResponse(responseCode = "200", description = "List of jobs")
@@ -54,6 +62,7 @@ public class CandidateController {
         return candidateService.getJobs();
     }
 
+    @PreAuthorize(READ)
     @GetMapping("/jobs/{id}")
     @Operation(summary = "Get a job of the job microservice by id (OpenFeign)")
     @ApiResponse(responseCode = "200", description = "Job found")
@@ -69,6 +78,7 @@ public class CandidateController {
         }
     }
 
+    @PreAuthorize(READ)
     @GetMapping("/{id}/favorite-jobs")
     @Operation(summary = "List the favorite jobs of a candidate",
             description = "Job details are read from the job microservice; favorites deleted in job are skipped.")
@@ -81,6 +91,7 @@ public class CandidateController {
         return candidateService.getFavoriteJobs(id);
     }
 
+    @PreAuthorize(WRITE)
     @PostMapping("/{id}/favorite-jobs/{jobId}")
     @Operation(summary = "Add a job to the candidate's favorites",
             description = "The job is first checked in the job microservice. No request body.")
@@ -100,6 +111,7 @@ public class CandidateController {
         return ResponseEntity.ok("Job saved as favorite successfully.");
     }
 
+    @PreAuthorize(READ)
     @GetMapping("/{id}")
     @Operation(summary = "Get a candidate by id")
     @ApiResponse(responseCode = "200", description = "Candidate found")
@@ -109,6 +121,7 @@ public class CandidateController {
         return candidateService.findById(id);
     }
 
+    @PreAuthorize(WRITE)
     @PostMapping
     @Operation(summary = "Create a candidate", description = "The address is optional and is created together with the candidate.")
     @ApiResponse(responseCode = "201", description = "Candidate created")
@@ -123,6 +136,7 @@ public class CandidateController {
         return ResponseEntity.created(location).body(created);
     }
 
+    @PreAuthorize(WRITE)
     @PutMapping("/{id}")
     @Operation(summary = "Update a candidate",
             description = "Updates the candidate's fields. If an address is given, it updates the current address or creates one.")
@@ -138,6 +152,7 @@ public class CandidateController {
         return candidateService.update(id, request);
     }
 
+    @PreAuthorize(WRITE)
     @DeleteMapping("/{id}")
     @Operation(summary = "Delete a candidate", description = "Also deletes the candidate's address.")
     @ApiResponse(responseCode = "204", description = "Candidate deleted")
@@ -148,6 +163,7 @@ public class CandidateController {
         return ResponseEntity.noContent().build();
     }
 
+    @PreAuthorize(WRITE)
     @PutMapping("/{id}/address/{addressId}")
     @Operation(summary = "Assign an existing address to a candidate")
     @ApiResponse(responseCode = "200", description = "Address assigned")
@@ -160,6 +176,7 @@ public class CandidateController {
         return candidateService.assignAddress(id, addressId);
     }
 
+    @PreAuthorize(WRITE)
     @DeleteMapping("/{id}/address")
     @Operation(summary = "Unlink the candidate's address", description = "The address itself is kept.")
     @ApiResponse(responseCode = "200", description = "Address unlinked")

@@ -3,22 +3,41 @@ package com.awd.candidat;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.web.servlet.MockMvc;
+import org.junit.jupiter.api.BeforeEach;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.context.WebApplicationContext;
 
+import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @SpringBootTest(properties = "eureka.client.enabled=false")
-@AutoConfigureMockMvc
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_EACH_TEST_METHOD)
 class CandidatServiceIntegrationTest {
 
     @Autowired
+    private WebApplicationContext context;
+
     private MockMvc mvc;
+
+    // Workshop 6 : décodeur JWT simulé, aucun appel à Keycloak pendant les tests
+    @MockitoBean
+    private JwtDecoder jwtDecoder;
+
+    /** Toutes les requêtes portent un jeton admin : ces tests portent sur le métier, pas sur les rôles. */
+    @BeforeEach
+    void mockMvcWithToken() {
+        mvc = MockMvcBuilders.webAppContextSetup(context)
+                .apply(springSecurity())
+                .defaultRequest(get("/").with(SecurityTestSupport.admin()))
+                .build();
+    }
 
     @Autowired
     private ObjectMapper mapper;

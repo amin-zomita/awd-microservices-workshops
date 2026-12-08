@@ -123,3 +123,12 @@ Nouvelle offre disponible : Développeur Java
 - Tests : `src/test/resources/config/application.properties` désactive le démarrage du
   listener (`spring.rabbitmq.listener.simple.auto-startup=false`), donc aucun broker
   n'est nécessaire. `JobConsumerTest` vérifie l'affichage.
+
+## Sécurité (Workshop 6)
+
+Resource server OAuth2 : toute requête (sauf `/actuator/**`, Swagger et la console H2) exige
+`Authorization: Bearer <jeton Keycloak>` du realm `JobBoardKeycloack` (Keycloak sur 8089).
+Lecture : rôle client `user` ou `admin` ; écriture (POST/PUT/DELETE) : `admin` ; sinon 403.
+Les rôles Keycloak sont convertis en `ROLE_xxx` par `config/KeycloakRoleConverter`. Le jeton
+est relayé dans les appels Feign vers job (`config/FeignAuthInterceptor`). Dans Swagger,
+**Authorize** permet de coller un jeton. Détails : README racine, section Workshop 6.

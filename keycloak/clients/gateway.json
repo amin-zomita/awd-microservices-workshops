@@ -1,0 +1,18 @@
+{
+  "clientId": "gateway",
+  "name": "gateway",
+  "description": "Workshop 6 partie B : API Gateway (Client Credentials)",
+  "enabled": true,
+  "protocol": "openid-connect",
+  "publicClient": false,
+  "clientAuthenticatorType": "client-secret",
+  "standardFlowEnabled": true,
+  "directAccessGrantsEnabled": false,
+  "serviceAccountsEnabled": true,
+  "implicitFlowEnabled": false,
+  "rootUrl": "http://localhost:8090",
+  "baseUrl": "http://localhost:8090",
+  "adminUrl": "http://localhost:8090",
+  "redirectUris": ["http://localhost:8090/*"],
+  "webOrigins": ["http://localhost:8090"]
+}

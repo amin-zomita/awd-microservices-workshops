@@ -12,6 +12,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
@@ -23,12 +24,18 @@ import java.util.List;
 @Tag(name = "Addresses", description = "Manage addresses")
 public class AddressController {
 
+    // Workshop 6 : autorisations par rôle Keycloak (client candidat-service), vérifiées avant l'appel
+    // de la méthode. Lecture : user ou admin. Écriture (POST/PUT/DELETE) : admin. Sinon 403.
+    static final String READ = "hasAnyRole('user','admin')";
+    static final String WRITE = "hasRole('admin')";
+
     private final AddressService addressService;
 
     public AddressController(AddressService addressService) {
         this.addressService = addressService;
     }
 
+    @PreAuthorize(READ)
     @GetMapping
     @Operation(summary = "List all addresses")
     @ApiResponse(responseCode = "200", description = "List of addresses")
@@ -36,6 +43,7 @@ public class AddressController {
         return addressService.findAll();
     }
 
+    @PreAuthorize(READ)
     @GetMapping("/{id}")
     @Operation(summary = "Get an address by id")
     @ApiResponse(responseCode = "200", description = "Address found")
@@ -45,6 +53,7 @@ public class AddressController {
         return addressService.findById(id);
     }
 
+    @PreAuthorize(WRITE)
     @PostMapping
     @Operation(summary = "Create an address", description = "Creates an address not yet linked to any candidate.")
     @ApiResponse(responseCode = "201", description = "Address created")
@@ -57,6 +66,7 @@ public class AddressController {
         return ResponseEntity.created(location).body(created);
     }
 
+    @PreAuthorize(WRITE)
     @PutMapping("/{id}")
     @Operation(summary = "Update an address")
     @ApiResponse(responseCode = "200", description = "Address updated")
@@ -69,6 +79,7 @@ public class AddressController {
         return addressService.update(id, request);
     }
 
+    @PreAuthorize(WRITE)
     @DeleteMapping("/{id}")
     @Operation(summary = "Delete an address", description = "If a candidate uses this address, it is unlinked first.")
     @ApiResponse(responseCode = "204", description = "Address deleted")

@@ -104,3 +104,11 @@ cd candidat-service; mvn spring-boot:run "-Dspring-boot.run.arguments=--server.p
 - http://localhost:8090/api/candidates/instance : port de l'instance candidat qui a répondu
 - http://localhost:8090/actuator/gateway/routes : routes chargées
 - http://localhost:8090/actuator/health
+
+## Sécurité (Workshop 6)
+
+La Gateway est un resource server réactif (`config/SecurityConfig`, `SecurityWebFilterChain`) :
+sans jeton Keycloak valide, elle répond 401 sur toutes les routes, sauf `/eureka/**` et `/actuator/**`.
+Elle relaie l'en-tête `Authorization` aux services : candidat-service revalide le jeton et
+applique les rôles. Les trois profils de routes sont concernés de la même façon.
+Détails : README racine, section Workshop 6.

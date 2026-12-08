@@ -77,9 +77,27 @@
             <version>${springdoc.version}</version>
         </dependency>
 
+        <!-- Workshop 6 : sécurité. Spring Security + validation des jetons JWT émis par Keycloak
+             (resource server). Avec Spring Boot 3.5, le starter s'appelle
+             spring-boot-starter-oauth2-resource-server (le nom de l'énoncé est celui de Boot 4). -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-security</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-oauth2-resource-server</artifactId>
+        </dependency>
+
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <!-- jwt() de SecurityMockMvcRequestPostProcessors : requêtes authentifiées dans les tests -->
+        <dependency>
+            <groupId>org.springframework.security</groupId>
+            <artifactId>spring-security-test</artifactId>
             <scope>test</scope>
         </dependency>
     </dependencies>

@@ -7,11 +7,14 @@ import feign.Request;
 import feign.RetryableException;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.junit.jupiter.api.BeforeEach;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.context.WebApplicationContext;
 
 import java.net.ConnectException;
 import java.nio.charset.StandardCharsets;
@@ -23,6 +26,7 @@ import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -32,12 +36,26 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * ({@code @MockitoBean}). Eureka est désactivé : aucun service externe n'est nécessaire.
  */
 @SpringBootTest(properties = "eureka.client.enabled=false")
-@AutoConfigureMockMvc
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_EACH_TEST_METHOD)
 class CandidatJobFeignTest {
 
     @Autowired
+    private WebApplicationContext context;
+
     private MockMvc mvc;
+
+    // Workshop 6 : décodeur JWT simulé, aucun appel à Keycloak pendant les tests
+    @MockitoBean
+    private JwtDecoder jwtDecoder;
+
+    /** Toutes les requêtes portent un jeton admin (lecture et écriture des favoris). */
+    @BeforeEach
+    void mockMvcWithToken() {
+        mvc = MockMvcBuilders.webAppContextSetup(context)
+                .apply(springSecurity())
+                .defaultRequest(get("/").with(SecurityTestSupport.admin()))
+                .build();
+    }
 
     @MockitoBean
     private JobClient jobClient;
@@ -169,5 +187,19 @@ class CandidatJobFeignTest {
 
         mvc.perform(get("/api/candidates/jobs")).andExpect(status().isServiceUnavailable());
         verify(jobClient, never()).findById(anyLong());
+    }
+
+    @Test
+    void jobRejectingTheTokenIsNotA503() throws Exception {
+        // Workshop 6 : un 401 / 403 du service appelé est relayé tel quel, ce n'est pas une panne
+        when(jobClient.findAll()).thenThrow(new FeignException.Unauthorized(
+                "401 Unauthorized", request("http://job/api/jobs"), null, null));
+        when(jobClient.findById(1L)).thenThrow(new FeignException.Forbidden(
+                "403 Forbidden", request("http://job/api/jobs/1"), null, null));
+
+        mvc.perform(get("/api/candidates/jobs"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.detail").value("The job service rejected the request: missing or invalid access token"));
+        mvc.perform(get("/api/candidates/jobs/1")).andExpect(status().isForbidden());
     }
 }

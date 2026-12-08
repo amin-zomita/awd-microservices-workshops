@@ -183,4 +183,27 @@ class CandidatureServiceIntegrationTest {
                 .andExpect(jsonPath("$.errors.candidateId").exists())
                 .andExpect(jsonPath("$.errors.jobId").exists());
     }
+
+    @Test
+    void remote401IsRelayedNot503() throws Exception {
+        // Workshop 6 : candidat-service refuse l'appel (pas de jeton relayé) → 401, pas 503
+        when(candidateClient.findById(anyLong())).thenThrow(new FeignException.Unauthorized(
+                "401 Unauthorized", request("http://candidat/api/candidates/1"), null, null));
+
+        mvc.perform(post("/api/applications").contentType(MediaType.APPLICATION_JSON).content(application(1, 1)))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.detail")
+                        .value("The candidat service rejected the request: missing or invalid access token"));
+        mvc.perform(get("/api/applications")).andExpect(jsonPath("$.length()").value(0));
+    }
+
+    @Test
+    void remote403IsRelayedNot503() throws Exception {
+        when(jobClient.findById(anyLong())).thenThrow(new FeignException.Forbidden(
+                "403 Forbidden", request("http://job/api/jobs/1"), null, null));
+
+        mvc.perform(post("/api/applications").contentType(MediaType.APPLICATION_JSON).content(application(1, 1)))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.detail").value("The job service denied access: insufficient role"));
+    }
 }

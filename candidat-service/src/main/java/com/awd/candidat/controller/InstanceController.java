@@ -14,6 +14,9 @@ import java.util.Map;
  * Pas de conflit avec GET /api/candidates/{id} : Spring MVC privilégie toujours
  * le chemin littéral "/instance" au chemin à variable "/{id}".
  * Placé hors de CandidateController pour ne pas toucher à la logique métier.
+ * <p>
+ * Workshop 6 : pas de {@code @PreAuthorize}, tout jeton valide suffit (SecurityConfig :
+ * anyRequest().authenticated()), quel que soit le rôle (y compris un compte de service).
  */
 @RestController
 @Tag(name = "Instance")

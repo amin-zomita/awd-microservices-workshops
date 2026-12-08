@@ -1,0 +1,16 @@
+# Workshop 6 - Eureka et RabbitMQ apres securisation - 2026-12-08 06:47
+Eureka CANDIDATURE UP
+Eureka GATEWAY UP
+Eureka JOB UP
+Eureka CANDIDAT UP
+R1 POST :8090/api/jobs sans jeton                       (attendu 401) -> 401
+R2 POST :8090/api/jobs jeton ahmed                      (attendu 201) -> 201
+   job cree : id=14
+Console de candidat (8081), extrait apres R2 :
+   ===========================
+      NOUVELLE NOTIFICATION
+   ===========================
+   Nouvelle offre disponible : Verification Workshop 6
+   (recue par l'instance candidat :8081)
+   notifications recues par candidat : avant=0 apres=1
+R3 DELETE :8090/api/jobs/14 jeton ahmed (nettoyage)    (attendu 204) -> 204

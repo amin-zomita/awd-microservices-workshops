@@ -10,3 +10,7 @@ node_modules/
 __pycache__/
 # Journaux
 *.log
+
+# Workshop 6 : secrets Keycloak générés localement (jamais commités)
+keycloak/secrets.local.txt
+*.local.txt

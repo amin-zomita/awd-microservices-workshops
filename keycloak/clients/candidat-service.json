@@ -1,0 +1,16 @@
+{
+  "clientId": "candidat-service",
+  "name": "candidat-service",
+  "description": "Workshop 6 partie A : resource server candidat-service",
+  "enabled": true,
+  "protocol": "openid-connect",
+  "publicClient": false,
+  "clientAuthenticatorType": "client-secret",
+  "standardFlowEnabled": true,
+  "directAccessGrantsEnabled": true,
+  "serviceAccountsEnabled": true,
+  "implicitFlowEnabled": false,
+  "rootUrl": "http://localhost:8081",
+  "redirectUris": ["http://localhost:8081/*"],
+  "webOrigins": ["http://localhost:8081"]
+}

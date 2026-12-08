@@ -1,0 +1,12 @@
+# Workshop 6 - profils de routes de la Gateway avec la securite - 2026-12-08 06:47
+Profil default (lb://, fichier) : voir w6-partie-b.txt (B1 401, B2 200, B3 200, B4 403)
+Profil static :
+  GET :8090/api/candidates sans jeton       (attendu 401) -> 401
+  GET :8090/api/candidates jeton gateway    (attendu 200) -> 200
+  GET :8090/api/jobs jeton amine            (attendu 200) -> 200
+  POST :8090/api/candidates jeton amine     (attendu 403) -> 403
+Profil java-routes :
+  GET :8090/api/candidates sans jeton       (attendu 401) -> 401
+  GET :8090/api/candidates jeton gateway    (attendu 200) -> 200
+  GET :8090/api/jobs jeton amine            (attendu 200) -> 200
+  POST :8090/api/candidates jeton amine     (attendu 403) -> 403

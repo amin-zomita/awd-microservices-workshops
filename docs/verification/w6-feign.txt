@@ -1,0 +1,7 @@
+# Workshop 6 - propagation du jeton par Feign (candidature -> candidat, job) - 2026-12-08 06:46
+corps : {"candidateId":1,"jobId":13,"motivation":"Verification Workshop 6 (propagation du jeton)"}
+F1 POST :8090/api/applications jeton amine              (attendu 201 : jeton relaye vers candidat) -> 201
+   candidature creee : id=8
+F2 POST :8085/api/applications direct SANS jeton        (attendu 401, pas 503) -> 401
+   corps : {"type":"about:blank","title":"Unauthorized","status":401,"detail":"The candidat service rejected the request: missing or invalid access token","instance":"/api/applications"}
+F3 DELETE :8090/api/applications/8 jeton amine (nettoyage, attendu 204) -> 204

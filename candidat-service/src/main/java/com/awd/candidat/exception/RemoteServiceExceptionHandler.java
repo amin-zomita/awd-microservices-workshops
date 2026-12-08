@@ -11,7 +11,8 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 /**
  * Erreurs des appels Feign vers le microservice job (sans Resilience4j).
  * <p>
- * Les 404 de job sont traités dans le contrôleur. Toute autre {@link FeignException}
+ * Les 404 de job sont traités dans le contrôleur. Workshop 6 : un 401 ou 403 renvoyé par job
+ * (jeton refusé) est renvoyé tel quel, ce n'est pas une panne. Toute autre {@link FeignException}
  * devient une réponse 503 claire au lieu d'une erreur 500 :
  * <ul>
  *     <li>job arrêté ou injoignable : {@code RetryableException} (connexion refusée, timeout) ;</li>
@@ -23,6 +24,24 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 public class RemoteServiceExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(RemoteServiceExceptionHandler.class);
+
+    @ExceptionHandler(FeignException.Unauthorized.class)
+    public ProblemDetail handleUnauthorized(FeignException.Unauthorized ex) {
+        log.warn("Le microservice job a refusé le jeton (401)");
+        ProblemDetail pd = ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED,
+                "The job service rejected the request: missing or invalid access token");
+        pd.setTitle("Unauthorized");
+        return pd;
+    }
+
+    @ExceptionHandler(FeignException.Forbidden.class)
+    public ProblemDetail handleForbidden(FeignException.Forbidden ex) {
+        log.warn("Le microservice job a refusé l'accès (403)");
+        ProblemDetail pd = ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN,
+                "The job service denied access: insufficient role");
+        pd.setTitle("Forbidden");
+        return pd;
+    }
 
     @ExceptionHandler(FeignException.class)
     public ProblemDetail handleFeign(FeignException ex) {

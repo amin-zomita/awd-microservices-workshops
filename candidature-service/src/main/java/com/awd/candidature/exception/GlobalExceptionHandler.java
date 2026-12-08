@@ -32,6 +32,13 @@ public class GlobalExceptionHandler {
         return problem(HttpStatus.SERVICE_UNAVAILABLE, "Service unavailable", ex.getMessage());
     }
 
+    /** Workshop 6 : 401 / 403 du microservice appelé, renvoyé tel quel (pas un 503). */
+    @ExceptionHandler(RemoteAccessDeniedException.class)
+    public ProblemDetail handleRemoteAccessDenied(RemoteAccessDeniedException ex) {
+        return problem(ex.getStatus(),
+                ex.getStatus() == HttpStatus.UNAUTHORIZED ? "Unauthorized" : "Forbidden", ex.getMessage());
+    }
+
     @ExceptionHandler(org.springframework.dao.DataIntegrityViolationException.class)
     public ProblemDetail handleIntegrity(org.springframework.dao.DataIntegrityViolationException ex) {
         return problem(HttpStatus.CONFLICT, "Conflict", "The operation violates a database constraint");

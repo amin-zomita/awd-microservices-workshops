@@ -1,11 +1,12 @@
-# Architecture Web Distribuée — Ateliers Eureka, Actuator, API Gateway, OpenFeign et RabbitMQ
+# Architecture Web Distribuée — Ateliers Eureka, Actuator, API Gateway, OpenFeign, RabbitMQ et Keycloak
 
 Plateforme de recrutement découpée en **7 microservices indépendants** :
 un registre de découverte **Eureka**, une **API Gateway** (point d'entrée unique)
 et cinq services métier écrits en **Spring Boot**, **Node.js** et **Python**.
 Tous s'enregistrent dans Eureka et sont supervisés (atelier Actuator) ; candidat et
 candidature appellent les autres services en REST synchrone avec OpenFeign, et job
-notifie candidat de façon asynchrone via RabbitMQ.
+notifie candidat de façon asynchrone via RabbitMQ. Depuis le Workshop 6, la Gateway
+et candidat-service exigent un jeton JWT émis par **Keycloak** (OAuth2 / OpenID Connect).
 
 ## Membres de l'équipe
 
@@ -25,6 +26,7 @@ notifie candidat de façon asynchrone via RabbitMQ.
 | `candidature-service` | Spring Boot 3.5.6 + Actuator + OpenFeign (→ candidat, job) | 8085 | `CANDIDATURE` | MySQL `awd_candidature_db` |
 | `meeting-service` | Node.js / Express 5 + eureka-js-client | 8083 | `MEETING` | — |
 | `notification-service` | Python 3.14 / FastAPI + py-eureka-client 0.13.3 | 8084 | `NOTIFICATION` | — |
+| Keycloak (serveur d'identité, `C:\tools\keycloak-26.8.2`, voir [`keycloak/`](keycloak/README.md)) | Keycloak 26.8.2 (Quarkus), JDK 17 du poste | 8089 (console `admin`/`admin`) | — | realm `JobBoardKeycloack` (H2 de dev de Keycloak) |
 | RabbitMQ (broker, service Windows) | RabbitMQ 4.4.1 / Erlang 28 | 5672 (AMQP), 15672 (interface web, `guest`/`guest`) | — | queue durable `jobQueue` |
 
 (*) Le port 8085 de l'énoncé est déjà pris par candidature-service, et le 8080 par
@@ -69,7 +71,7 @@ séparément ; ils ne se connaissent que par leur **nom logique** dans Eureka.
 
 ## Démarrage
 
-Ordre : **MySQL → RabbitMQ → eureka-server → services Spring (candidat avant job) → meeting → notification → gateway**,
+Ordre : **MySQL → RabbitMQ → Keycloak → eureka-server → services Spring (candidat avant job) → meeting → notification → gateway**,
 chaque service dans son propre terminal PowerShell.
 
 Si PowerShell refuse d'exécuter les scripts (`npm`, `Activate.ps1`), une seule fois :
@@ -84,6 +86,10 @@ Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
    créées vides automatiquement).
    **RabbitMQ** : le service Windows doit tourner (vérifier http://localhost:15672,
    `guest`/`guest`) ; candidat déclare `jobQueue`, il démarre donc avant job.
+   **Keycloak** (Workshop 6) : `keycloak\start-keycloak.cmd` (port 8089), puis la
+   première fois `keycloak\setup-realm.cmd` (realm, clients, rôles, utilisateurs, secrets
+   dans `keycloak\secrets.local.txt`). Détails : [`keycloak/README.md`](keycloak/README.md).
+   Les services démarrent sans Keycloak, mais aucun jeton ne peut alors être obtenu.
 2. **eureka-server**
    ```powershell
    cd eureka-server; mvn spring-boot:run
@@ -636,6 +642,198 @@ indésirable, on peut sortir `rabbit` du statut global, par exemple avec
   (`-DargLine=-Dspring.rabbitmq.port=5999`) : job 7/7, candidat 16/16,
   candidature 10/10, gateway 1/1. L'indicateur `rabbit` n'est pas appelé par les
   tests : il n'a donc pas été désactivé.
+
+---
+
+## Workshop 6 — Sécurité avec Keycloak
+
+Objectif : n'accepter que les requêtes d'utilisateurs ou d'applications authentifiés,
+puis autoriser chaque méthode selon le rôle. Partie A : candidat-service ; partie B :
+la Gateway. Un **seul realm**, `JobBoardKeycloack`, sert aux deux parties.
+
+### Notions
+
+- **OAuth2** : protocole d'**autorisation**. Un client obtient d'un serveur d'autorisation
+  un **access token**, puis le présente aux API (*resource servers*) dans l'en-tête
+  `Authorization: Bearer <jeton>`. L'API n'a jamais le mot de passe de l'utilisateur.
+- **OpenID Connect (OIDC)** : couche d'**authentification** au-dessus d'OAuth2. Elle ajoute
+  l'ID token, l'endpoint userinfo et la découverte (`/.well-known/openid-configuration`).
+- **JWT** : format du jeton émis par Keycloak, en trois parties base64url `en-tête.charge.signature`.
+  La charge (claims) est lisible par tous. La signature RS256, faite avec la clé privée du
+  realm, en garantit l'intégrité.
+- **Keycloak** : serveur d'identité (IAM). Il gère les realms, clients, rôles et utilisateurs, et
+  émet et signe les jetons. Il publie ses clés publiques (JWKS).
+- **Resource server** : une API qui **valide** les jetons sans en émettre. Ici :
+  candidat-service (Servlet) et gateway-service (WebFlux), avec
+  `spring-boot-starter-oauth2-resource-server`. Avec Spring Boot 3.5, c'est le nom du starter ;
+  celui de l'énoncé, `spring-boot-starter-security-oauth2-resource-server`, est celui de Boot 4.
+
+### Mise en place
+
+| Élément | Choix |
+|---|---|
+| Keycloak | 26.8.2, zip officiel dans `C:\tools`, mode `start-dev`, **port 8089** (8080 = Oracle), JDK 17 du poste (accepté par Keycloak 26.8.2 : aucun JDK 21 nécessaire) |
+| Configuration | scriptée et rejouable : `keycloak\setup-realm.cmd` (kcadm) + `keycloak\clients\*.json` |
+| Client `candidat-service` | confidentiel ; Standard flow, Direct access grants, Service accounts ; rôles client `user`, `admin` |
+| Client `gateway` | confidentiel ; Standard flow, Service accounts ; URLs `http://localhost:8090` ; compte de service avec `candidat-service/user` |
+| Utilisateurs | `ahmed` (`admin` + `user`), `amine` (`user`) ; mots de passe de démo non temporaires |
+| Secrets | générés par Keycloak, copiés dans `keycloak\secrets.local.txt` (**ignoré par git**) |
+
+Documentation détaillée : [`keycloak/README.md`](keycloak/README.md). Paramètres Postman :
+[`docs/postman-w6.md`](docs/postman-w6.md).
+
+### Les trois flux utilisés
+
+| Flux (grant type) | Qui s'authentifie | Utilisation ici |
+|---|---|---|
+| **Password Credentials** (*Direct access grants*) | l'utilisateur donne login et mot de passe **au client**, qui les envoie à Keycloak | partie A : jetons d'ahmed et d'amine via le client `candidat-service`. Pratique pour tester, mais déconseillé en production (retiré d'OAuth 2.1) |
+| **Client Credentials** (*Service accounts*) | l'**application** seule, avec son `client_id` et son secret, sans utilisateur | partie B : jeton du client `gateway` (`service-account-gateway`), pour les appels de machine à machine |
+| **Authorization Code** (*Standard flow*) | l'utilisateur se connecte **sur la page de Keycloak** ; le client reçoit un code, qu'il échange contre le jeton | activé sur les deux clients ; c'est le flux recommandé pour une application web (variante Postman dans `docs/postman-w6.md`) |
+
+### Contenu d'un jeton
+
+Claims décodés (signature et jeton brut non conservés) : `docs/verification/w6-claims-{ahmed,amine,gateway}.json`.
+
+| Claim | ahmed | amine | gateway | Rôle du claim |
+|---|---|---|---|---|
+| `iss` | `http://localhost:8089/realms/JobBoardKeycloack` | idem | idem | émetteur : comparé à `issuer-uri` |
+| `azp` | `candidat-service` | `candidat-service` | `gateway` | client qui a demandé le jeton |
+| `exp` − `iat` | 300 s | 300 s | 300 s | durée de validité (défaut du realm) |
+| `preferred_username` | `ahmed` | `amine` | `service-account-gateway` | identité |
+| `resource_access.candidat-service.roles` | `admin`, `user` | `user` | `user` | **rôles client** utilisés par `@PreAuthorize` |
+| `realm_access.roles` | `default-roles-jobboardkeycloack`, `offline_access`, `uma_authorization` | idem | idem | rôles du realm |
+
+Il n'y a pas de claim `aud: candidat-service` : Keycloak n'ajoute une audience que si un
+mapper le demande. L'audience n'est donc **pas vérifiée** (voir les limites).
+
+### Partie A — candidat-service
+
+- `config/SecurityConfig` : `@EnableWebSecurity` + `@EnableMethodSecurity`. La configuration
+  désactive le CSRF (API sans cookie de session) et passe les sessions en `STATELESS`.
+  Sont publics : `/actuator/**` (Eureka lit `/actuator/health`), Swagger (`/swagger-ui/**`,
+  `/swagger-ui.html`, `/v3/api-docs/**`) et la console H2 (`frameOptions sameOrigin`). Tout le
+  reste demande une authentification, via `oauth2ResourceServer().jwt()` avec un
+  `JwtAuthenticationConverter`.
+- Propriétés : `issuer-uri` et `jwk-set-uri` du realm (port 8089).
+- **Convertisseur de rôles** (`config/KeycloakRoleConverter`). Par défaut, Spring ne lit que
+  le claim `scope` et produit des autorités `SCOPE_email`, `SCOPE_profile`... Les rôles Keycloak
+  seraient ignorés et `hasRole('admin')` renverrait toujours 403. Le convertisseur lit
+  `resource_access.candidat-service.roles`, puis `realm_access.roles`, et produit `ROLE_user` et
+  `ROLE_admin`. Les rôles des autres clients, comme `account`, sont ignorés.
+- `@PreAuthorize` sur `CandidateController` et `AddressController` :
+
+  | Méthodes | Règle | user (amine) | admin (ahmed) |
+  |---|---|---|---|
+  | `GET` (candidats, adresses, jobs via Feign, favoris) | `hasAnyRole('user','admin')` | 200 | 200 |
+  | `POST` / `PUT` / `DELETE` (y compris ajout de favori, rattachement d'adresse) | `hasRole('admin')` | **403** | 2xx |
+  | `GET /api/candidates/instance` | authentifié, sans rôle exigé | 200 | 200 |
+
+- Swagger : schéma de sécurité `bearerAuth` (HTTP bearer JWT). Le bouton **Authorize**
+  accepte un access token collé.
+- Le consommateur RabbitMQ n'est pas concerné : il lit la queue AMQP, et les messages ne
+  passent pas par HTTP ni par Spring Security.
+
+### Partie B — Gateway
+
+- `config/SecurityConfig` (WebFlux) : `@EnableWebFluxSecurity` et un `SecurityWebFilterChain`
+  (la Gateway est réactive, le `SecurityFilterChain` Servlet ne s'applique pas). La
+  configuration désactive le CSRF ; `/eureka/**` (comme l'énoncé) et `/actuator/**` sont
+  publics ; `anyExchange().authenticated()` ; `oauth2ResourceServer().jwt()`. Seule la propriété
+  `issuer-uri` est définie : le JWKS est découvert via `/.well-known/openid-configuration`.
+- Aucune dépendance `spring-boot-starter-webflux` ni `starter-web` ajoutée : WebFlux vient du
+  starter gateway.
+- La Gateway vérifie l'**authentification**, pas les rôles. Elle **relaie l'en-tête
+  `Authorization` tel quel** : Spring Cloud Gateway ne retire que les en-têtes hop-by-hop, et
+  aucun filtre `RemoveRequestHeader` n'est configuré. Vérifié en B4 : amine passe la Gateway,
+  puis candidat-service, qui **revalide** le jeton, refuse son POST (403). C'est la **défense
+  en profondeur** : un appel direct sur 8081 qui contourne la Gateway est lui aussi contrôlé.
+- Le service account de `gateway` reçoit `candidat-service/user`. Sans ce rôle, son jeton
+  Client Credentials passerait la Gateway mais serait refusé par candidat (403).
+- Les trois profils de routes (default `lb://`, `static`, `java-routes`) fonctionnent à
+  l'identique (`w6-gateway-profils.txt`).
+
+### Validation locale des jetons
+
+Le resource server ne contacte pas Keycloak à chaque requête. Au premier jeton reçu, il
+télécharge les clés publiques du realm (JWKS) et les **met en cache**. Ensuite, pour chaque
+requête, il vérifie localement la signature RS256, `iss` et `exp` (avec une tolérance d'horloge
+de 60 s). Un jeton refusé donne une réponse 401 avec l'en-tête
+`WWW-Authenticate: Bearer error="invalid_token"`.
+
+Vérifié (`w6-validation-sans-etat.txt`) : avec Keycloak **arrêté**, un jeton obtenu avant
+l'arrêt est toujours accepté (200 sur 8081 et via la Gateway), tandis qu'un jeton altéré ou
+absent reste refusé (401). Conséquences :
+- Keycloak n'est pas un point de passage obligé à chaque appel (performance, résilience) ;
+- un jeton émis reste valable jusqu'à son `exp`, même si l'utilisateur est désactivé entre-temps.
+  D'où une durée de vie courte (5 min). Pour une révocation immédiate, il faudrait
+  l'introspection (`opaque token`), au prix d'un appel à Keycloak par requête.
+
+### Propagation du jeton (OpenFeign) et erreurs distantes
+
+- `FeignAuthInterceptor` (candidat-service et candidature-service) est un `RequestInterceptor`.
+  Il copie l'en-tête `Authorization` de la requête entrante (`RequestContextHolder`) dans chaque
+  appel Feign sortant. Sans requête HTTP courante (test unitaire, thread du listener RabbitMQ),
+  il ne fait rien. Le jeton n'est jamais journalisé.
+- Ainsi, une candidature créée via la Gateway avec le jeton d'amine (F1, 201) appelle
+  candidat-service **avec le jeton d'amine**, et candidat-service accepte cette lecture.
+- **401 / 403 distants** : avant le Workshop 6, toute `FeignException` autre que 404 devenait
+  503. Désormais, `FeignException.Unauthorized` et `FeignException.Forbidden` sont renvoyées
+  **telles quelles** (401 / 403, avec un message clair : `RemoteAccessDeniedException` dans
+  candidature, handlers dédiés dans candidat). Le **503 reste réservé** aux services injoignables,
+  absents d'Eureka ou en erreur 5xx. Vérifié en F2 : `POST :8085/api/applications` sans jeton
+  donne **401** (refus de candidat relayé), et non 503.
+
+### Tests (sans Keycloak démarré)
+
+| Projet | Tests | Contenu Workshop 6 |
+|---|---|---|
+| candidat | 26/26 | `@MockitoBean JwtDecoder` ; `jwt()` de spring-security-test avec `ROLE_user` / `ROLE_admin` (`SecurityTestSupport`) ; `CandidatSecurityTest` : 401 sans jeton, GET 200 en user, POST/PUT/DELETE/favori 403 en user, 201/204 en admin, `/actuator/health` et `/v3/api-docs` publics, jeton sans rôle → 403 mais `/instance` 200 ; `KeycloakRoleConverterTest` (jeton factice avec `resource_access`) ; 401/403 de job non transformés en 503 |
+| gateway | 3/3 | `ReactiveJwtDecoder` mocké ; `WebTestClient` : 401 sans jeton (`WWW-Authenticate: Bearer`), `/actuator/**` public |
+| candidature | 15/15 | `FeignAuthInterceptorTest` (copie l'en-tête s'il existe, ne fait rien sinon ou hors requête) ; 401 et 403 distants relayés, pas 503 |
+| job | 7/7 | inchangé |
+
+### Vérifications Workshop 6 (8 décembre 2026)
+
+Avec Keycloak 8089, eureka, candidat 8081, job 8082, candidature 8085, gateway 8090, MySQL
+et RabbitMQ. Les requêtes ont été faites avec curl, corps JSON lus depuis des fichiers UTF-8.
+Seuls les codes HTTP et les claims décodés sont conservés (aucun jeton ni secret) dans
+[`docs/verification/`](docs/verification/).
+
+| # | Requête | Attendu | Obtenu | Fichier |
+|---|---|---|---|---|
+| A1 | `GET :8081/api/candidates` sans jeton | 401 | **401** | `w6-partie-a.txt` |
+| A2 | idem, jeton amine (user) | 200 | **200** (4 candidats) | 〃 |
+| A3 | `POST :8081/api/candidates`, jeton amine | 403 | **403** | 〃 |
+| A4 / A5 | POST puis DELETE du même candidat, jeton ahmed (admin) | 201 / 2xx | **201 / 204** | 〃 |
+| A6 | `GET :8081/actuator/health` sans jeton | 200 | **200** | 〃 |
+| A7 | jeton altéré (un caractère de la signature modifié) | 401 | **401** `Invalid signature` | 〃 |
+| B1 | `GET :8090/api/candidates` sans jeton | 401 | **401** | `w6-partie-b.txt` |
+| B2 | idem, jeton Client Credentials `gateway` | 200 | **200** | 〃 |
+| B3 | `GET :8090/api/jobs`, jeton amine | 200 | **200** | 〃 |
+| B4 | `POST :8090/api/candidates`, jeton amine | 403 (refus de candidat) | **403** | 〃 |
+| F1 | `POST :8090/api/applications`, jeton amine | 201 | **201** (puis supprimée : 204) | `w6-feign.txt` |
+| F2 | `POST :8085/api/applications` direct, sans jeton | 401, pas 503 | **401** | 〃 |
+| S | Keycloak arrêté, jetons déjà obtenus, sur 8081 et via la Gateway | 200 | **200** ; jeton altéré / absent : 401 | `w6-validation-sans-etat.txt` |
+| E | Registre Eureka | tout UP | CANDIDAT, JOB, CANDIDATURE, GATEWAY **UP** | `w6-eureka-apps.json`, `w6-eureka-rabbitmq.txt` |
+| R | `POST :8090/api/jobs` avec jeton (ahmed) | 201 + notification | **201**, `NOUVELLE NOTIFICATION` dans la console de candidat ; sans jeton : 401 | `w6-eureka-rabbitmq.txt` |
+| P | Profils `static` et `java-routes` de la Gateway | mêmes codes | 401 / 200 / 200 / 403 | `w6-gateway-profils.txt` |
+
+### Limites et pistes d'amélioration
+
+- **Services non sécurisés eux-mêmes** : job, candidature, meeting et notification n'exigent
+  pas de jeton. Ils sont protégés **uniquement par la Gateway**, et un appel direct sur leur port
+  la contourne. Par exemple, F2 atteint candidature sans jeton : c'est candidat qui refuse ensuite.
+  Piste : en faire aussi des resource servers (même configuration que candidat), ou les rendre
+  inaccessibles hors du réseau interne.
+- **Audience non vérifiée** : tout jeton valide du realm est accepté, quel que soit le client
+  qui l'a demandé. Piste : un *audience mapper* dans Keycloak et un validateur `aud` côté Spring.
+- **Rôles appliqués par candidat seulement** : la Gateway ne contrôle que l'authentification.
+- **Secrets et mots de passe de démo** (`admin`/`admin`, `ahmed123`, `amine123`), Keycloak en
+  `start-dev` (HTTP, base H2). Les jetons circulent en clair. En production, il faudrait HTTPS, une
+  base externe, `kc.bat start` et des secrets dans un coffre.
+- **Password Credentials** : utilisé ici pour les tests, il est à proscrire en production
+  (Authorization Code + PKCE).
+- **Pas de révocation immédiate** : voir *Validation locale des jetons*.
 
 ---
 
